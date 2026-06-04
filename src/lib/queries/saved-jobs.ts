@@ -20,6 +20,7 @@ export async function getSavedJobs(userId: string): Promise<JobWithCompany[]> {
         name: companies.name,
         slug: companies.slug,
         logoUrl: companies.logoUrl,
+        website: companies.website,
         headquarters: companies.headquarters,
       },
     })

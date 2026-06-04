@@ -7,6 +7,7 @@ import {
   timestamp,
   index,
   primaryKey,
+  unique,
 } from "drizzle-orm/pg-core";
 import type { AdapterAccountType } from "@auth/core/adapters";
 
@@ -151,6 +152,93 @@ export const savedJobs = pgTable(
   (t) => [primaryKey({ columns: [t.userId, t.jobId] })]
 );
 
+export const userProfiles = pgTable("user_profiles", {
+  userId: text("user_id")
+    .primaryKey()
+    .references(() => users.id, { onDelete: "cascade" }),
+  headline: text("headline"),
+  location: text("location"),
+  bio: text("bio"),
+  skills: text("skills").array(),
+  githubUrl: text("github_url"),
+  linkedinUrl: text("linkedin_url"),
+  isOpenToWork: boolean("is_open_to_work").default(false),
+  updatedAt: timestamp("updated_at").defaultNow(),
+});
+
+export const jobApplications = pgTable(
+  "job_applications",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    userId: text("user_id")
+      .notNull()
+      .references(() => users.id, { onDelete: "cascade" }),
+    jobId: uuid("job_id")
+      .notNull()
+      .references(() => jobs.id, { onDelete: "cascade" }),
+    status: text("status").notNull().default("applied"),
+    notes: text("notes"),
+    followUpDate: timestamp("follow_up_date"),
+    appliedAt: timestamp("applied_at").defaultNow(),
+    updatedAt: timestamp("updated_at").defaultNow(),
+  },
+  (t) => [
+    unique("job_applications_user_job_unique").on(t.userId, t.jobId),
+    index("job_applications_user_idx").on(t.userId),
+    index("job_applications_status_idx").on(t.status),
+  ]
+);
+
+export const applicationEvents = pgTable(
+  "application_events",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    applicationId: uuid("application_id")
+      .notNull()
+      .references(() => jobApplications.id, { onDelete: "cascade" }),
+    status: text("status").notNull(),
+    note: text("note"),
+    changedAt: timestamp("changed_at").defaultNow().notNull(),
+  },
+  (t) => [index("application_events_app_idx").on(t.applicationId)]
+);
+
+export const companyFollows = pgTable(
+  "company_follows",
+  {
+    userId: text("user_id")
+      .notNull()
+      .references(() => users.id, { onDelete: "cascade" }),
+    companyId: uuid("company_id")
+      .notNull()
+      .references(() => companies.id, { onDelete: "cascade" }),
+    createdAt: timestamp("created_at").defaultNow(),
+  },
+  (t) => [
+    primaryKey({ columns: [t.userId, t.companyId] }),
+    index("company_follows_user_idx").on(t.userId),
+    index("company_follows_company_idx").on(t.companyId),
+  ]
+);
+
+export const syncLogs = pgTable(
+  "sync_logs",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    source: text("source").notNull(),
+    startedAt: timestamp("started_at").defaultNow(),
+    endedAt: timestamp("ended_at"),
+    jobsAdded: integer("jobs_added").default(0),
+    jobsUpdated: integer("jobs_updated").default(0),
+    jobsSkipped: integer("jobs_skipped").default(0),
+    error: text("error"),
+  },
+  (t) => [
+    index("sync_logs_source_idx").on(t.source),
+    index("sync_logs_started_idx").on(t.startedAt),
+  ]
+);
+
 // ─────────────────────────────────────────────────────────────────────────────
 
 export type Company = typeof companies.$inferSelect;
@@ -158,3 +246,8 @@ export type NewCompany = typeof companies.$inferInsert;
 export type Job = typeof jobs.$inferSelect;
 export type NewJob = typeof jobs.$inferInsert;
 export type JobAlert = typeof jobAlerts.$inferSelect;
+export type UserProfile = typeof userProfiles.$inferSelect;
+export type JobApplication = typeof jobApplications.$inferSelect;
+export type CompanyFollow = typeof companyFollows.$inferSelect;
+export type SyncLog = typeof syncLogs.$inferSelect;
+export type ApplicationEvent = typeof applicationEvents.$inferSelect;

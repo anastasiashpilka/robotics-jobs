@@ -7,6 +7,7 @@ import { scrapeLever } from "@/lib/scrapers/lever";
 import { scrapeAshby } from "@/lib/scrapers/ashby";
 import { scrapeJSearch } from "@/lib/scrapers/jsearch";
 import { scrapeAdzuna } from "@/lib/scrapers/adzuna";
+import { startSyncLog, finishSyncLog } from "@/lib/queries/sync-logs";
 
 function isAuthorized(req: Request): boolean {
   const cronSecret = process.env.CRON_SECRET;
@@ -37,17 +38,41 @@ export async function GET(req: Request) {
   const startedAt = Date.now();
   const companiesBefore = await getCompanyCount();
 
+  async function runWithLog<T extends { added: number; updated: number }>(
+    source: string,
+    fn: () => Promise<T>
+  ): Promise<PromiseSettledResult<T>> {
+    const logId = await startSyncLog(source);
+    try {
+      const result = await fn();
+      await finishSyncLog(logId, {
+        jobsAdded: result.added,
+        jobsUpdated: result.updated,
+        jobsSkipped: 0,
+      });
+      return { status: "fulfilled", value: result };
+    } catch (err) {
+      await finishSyncLog(logId, {
+        jobsAdded: 0,
+        jobsUpdated: 0,
+        jobsSkipped: 0,
+        error: String(err),
+      });
+      return { status: "rejected", reason: err };
+    }
+  }
+
   // ATS scrapers in parallel (each queries its own company list)
-  const [greenhouse, lever, ashby] = await Promise.allSettled([
-    scrapeGreenhouse(),
-    scrapeLever(),
-    scrapeAshby(),
+  const [greenhouse, lever, ashby] = await Promise.all([
+    runWithLog("greenhouse", scrapeGreenhouse),
+    runWithLog("lever", scrapeLever),
+    runWithLog("ashby", scrapeAshby),
   ]);
 
   // Broad job-board scrapers — run after ATS so company matching happens first
-  const [jsearch, adzuna] = await Promise.allSettled([
-    scrapeJSearch(),
-    scrapeAdzuna(),
+  const [jsearch, adzuna] = await Promise.all([
+    runWithLog("jsearch", scrapeJSearch),
+    runWithLog("adzuna", scrapeAdzuna),
   ]);
 
   const companiesAfter = await getCompanyCount();

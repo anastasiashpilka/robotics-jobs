@@ -1,6 +1,6 @@
 import { cache } from "react";
 import { db } from "@/lib/db";
-import { jobs, companies } from "@/lib/db/schema";
+import { jobs, companies, jobAlerts } from "@/lib/db/schema";
 import { eq, and, ilike, or, gte, sql, desc, inArray } from "drizzle-orm";
 import type { JobFilters, ExperienceLevel, EmploymentType, JobCategory } from "@/lib/types";
 import slugify from "slugify";
@@ -14,6 +14,7 @@ export type JobWithCompany = {
     name: string;
     slug: string;
     logoUrl: string | null;
+    website: string | null;
     headquarters: string | null;
   } | null;
 };
@@ -131,6 +132,7 @@ export async function getJobs(filters: JobFilters = {}, sort: string = "recent")
           name: companies.name,
           slug: companies.slug,
           logoUrl: companies.logoUrl,
+          website: companies.website,
           headquarters: companies.headquarters,
         },
       })
@@ -177,6 +179,7 @@ export async function getFeaturedJobs(limit = 6) {
         name: companies.name,
         slug: companies.slug,
         logoUrl: companies.logoUrl,
+        website: companies.website,
         headquarters: companies.headquarters,
       },
     })
@@ -196,6 +199,7 @@ export async function getSimilarJobs(jobId: string, tags: string[], limit = 3) {
         name: companies.name,
         slug: companies.slug,
         logoUrl: companies.logoUrl,
+        website: companies.website,
         headquarters: companies.headquarters,
       },
     })
@@ -302,6 +306,14 @@ export async function createDirectJob(data: {
 
   if (!job) throw new Error("Job insert returned no rows");
   return job;
+}
+
+export async function getAlertSubscriberCount(): Promise<number> {
+  const result = await db
+    .select({ count: sql<number>`cast(count(*) as int)` })
+    .from(jobAlerts)
+    .where(eq(jobAlerts.isVerified, true));
+  return result[0]?.count ?? 0;
 }
 
 export async function getHomepageCategoryCounts() {

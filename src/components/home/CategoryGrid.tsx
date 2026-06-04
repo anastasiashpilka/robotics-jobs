@@ -9,6 +9,7 @@ import {
   Building2,
   GraduationCap,
 } from "lucide-react";
+import { SectionLink } from "@/components/ui/section-link";
 import { getHomepageCategoryCounts } from "@/lib/queries/jobs";
 
 const CATEGORIES = [
@@ -73,8 +74,11 @@ const CATEGORIES = [
 export default async function CategoryGrid() {
   const counts = await getHomepageCategoryCounts();
 
+  const visible = CATEGORIES.filter(({ key }) => (counts[key] ?? 0) > 0);
+  if (visible.length === 0) return null;
+
   return (
-    <section className="border-b border-border py-16">
+    <section className="border-y border-border/50 bg-muted/40 py-16">
       <div className="mx-auto max-w-screen-2xl px-6 sm:px-10">
         <div className="mb-10 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
           <div>
@@ -83,12 +87,10 @@ export default async function CategoryGrid() {
               Find roles that match your expertise
             </p>
           </div>
-          <Link href="/jobs" className="shrink-0 text-sm text-primary transition-colors hover:text-primary/80">
-            View all →
-          </Link>
+          <SectionLink href="/jobs">View all</SectionLink>
         </div>
         <div className="grid grid-cols-2 gap-4 sm:grid-cols-4 lg:gap-6">
-          {CATEGORIES.map(({ label, description, icon: Icon, key, href }) => {
+          {visible.map(({ label, description, icon: Icon, key, href }) => {
             const count = counts[key] ?? 0;
             return (
               <Link key={key} href={href} className="group">
@@ -101,7 +103,7 @@ export default async function CategoryGrid() {
                     <p className="mt-1 text-sm text-muted-foreground">
                       {description}
                     </p>
-                    <p className="mt-3 text-sm font-semibold text-primary">
+                    <p className="mt-3 font-mono text-sm font-semibold text-primary">
                       {count.toLocaleString()} open
                     </p>
                   </div>

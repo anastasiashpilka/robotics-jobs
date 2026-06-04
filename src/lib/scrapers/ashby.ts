@@ -101,6 +101,10 @@ export async function scrapeAshby(): Promise<{
       const location = post.location ?? "";
       const tags = inferTags(post.title, description);
       const categories = inferCategories(post.title);
+      // Ashby-hosted job pages embed the form at /application; external links are left as-is
+      const applyUrl = post.externalLink.includes("jobs.ashbyhq.com")
+        ? `${post.externalLink}/application`
+        : post.externalLink;
 
       if (existingMap.has(externalId)) {
         await db
@@ -112,7 +116,7 @@ export async function scrapeAshby(): Promise<{
             isRemote: post.isRemote,
             tags,
             categories,
-            applyUrl: post.externalLink,
+            applyUrl,
             isActive: true,
             postedAt: post.publishedDate ? new Date(post.publishedDate) : new Date(),
           })
@@ -133,7 +137,7 @@ export async function scrapeAshby(): Promise<{
           source: "ashby",
           sourceUrl: `https://api.ashbyhq.com/posting-api/job-board/${boardSlug}/posting/${post.id}`,
           externalId,
-          applyUrl: post.externalLink,
+          applyUrl,
           isActive: true,
           postedAt: post.publishedDate ? new Date(post.publishedDate) : new Date(),
         });

@@ -77,10 +77,32 @@ async function fetchJSearchJobs(query: string): Promise<JSearchJob[]> {
   }
 }
 
+const COUNTRY_NAMES: Record<string, string> = {
+  US: "United States", PL: "Poland", DE: "Germany", GB: "United Kingdom",
+  FR: "France", NL: "Netherlands", CA: "Canada", AU: "Australia",
+  IN: "India", SG: "Singapore", SE: "Sweden", IT: "Italy", ES: "Spain",
+  AT: "Austria", CH: "Switzerland", BE: "Belgium", NO: "Norway",
+  DK: "Denmark", FI: "Finland", CZ: "Czech Republic", JP: "Japan",
+  KR: "South Korea", CN: "China", IL: "Israel", BR: "Brazil",
+  MX: "Mexico", NZ: "New Zealand", ZA: "South Africa", RU: "Russia",
+  UA: "Ukraine", PT: "Portugal", RO: "Romania", HU: "Hungary",
+  GR: "Greece", TR: "Turkey", AE: "United Arab Emirates", SA: "Saudi Arabia",
+};
+
 function buildLocation(job: JSearchJob): string {
   if (job.job_is_remote) return "Remote";
-  const parts = [job.job_city, job.job_state].filter(Boolean).join(", ");
-  return parts || "United States";
+  const countryCode = job.job_country?.toUpperCase() ?? "";
+  const countryName = COUNTRY_NAMES[countryCode] ?? job.job_country ?? "";
+  const isUS = countryCode === "US" || countryCode === "USA";
+
+  if (isUS || !countryCode) {
+    const parts = [job.job_city, job.job_state].filter(Boolean).join(", ");
+    return parts || "United States";
+  }
+
+  // International: "City, Country" or just "Country"
+  const parts = [job.job_city, countryName].filter(Boolean).join(", ");
+  return parts || countryName;
 }
 
 export async function scrapeJSearch(): Promise<{

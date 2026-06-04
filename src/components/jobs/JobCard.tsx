@@ -1,30 +1,40 @@
+"use client";
+
 import Link from "next/link";
-import { MapPin, Clock, ExternalLink } from "lucide-react";
+import { MapPin, Clock } from "lucide-react";
 import { CompanyLogo } from "@/components/ui/company-logo";
 import { formatDistanceToNow } from "date-fns";
 import { Badge } from "@/components/ui/badge";
-import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
 import type { JobWithCompany } from "@/lib/queries/jobs";
 import SaveButton from "./SaveButton";
 
+const SOURCE_LABELS: Partial<Record<string, string>> = {
+  greenhouse: "Greenhouse",
+  lever: "Lever",
+  ashby: "Ashby",
+  jsearch: "JSearch",
+  adzuna: "Adzuna",
+};
+
 type Props = { data: JobWithCompany; isSaved: boolean; isSignedIn: boolean };
 
 export default function JobCard({ data: { job, company }, isSaved, isSignedIn }: Props) {
-  const visibleTags = (job.tags ?? []).slice(0, 3);
+  const visibleTags = (job.tags ?? []).slice(0, 2);
   const extraCount = (job.tags?.length ?? 0) - visibleTags.length;
   const hasSalary = job.salaryMin || job.salaryMax;
 
   return (
-    <div
+    <Link
+      href={`/jobs/${job.slug}`}
       className={cn(
-        "group relative rounded-xl border border-border bg-card p-5 transition-all duration-200 hover:-translate-y-0.5 hover:border-border/80 hover:shadow-lg hover:shadow-black/20",
-        job.isFeatured && "border-primary/25 bg-primary/[0.03]"
+        "group relative block rounded-xl border border-border bg-card p-5 transition-all duration-200 hover:-translate-y-1 hover:border-border/80 hover:shadow-lg hover:shadow-black/20",
+        job.isFeatured && "border-primary/25 shadow-sm shadow-primary/15"
       )}
     >
       {/* Featured accent bar */}
       {job.isFeatured && (
-        <div className="absolute inset-y-0 left-0 w-0.5 rounded-l-xl bg-gradient-to-b from-primary/60 via-primary to-primary/60" />
+        <div className="absolute inset-y-0 left-0 w-1 rounded-l-xl bg-gradient-to-b from-primary/60 via-primary to-primary/60" />
       )}
 
       <div className="flex items-start justify-between gap-4">
@@ -35,6 +45,7 @@ export default function JobCard({ data: { job, company }, isSaved, isSignedIn }:
             <CompanyLogo
               name={company?.name ?? "?"}
               logoUrl={company?.logoUrl}
+              website={company?.website}
               size={44}
             />
           </div>
@@ -42,12 +53,9 @@ export default function JobCard({ data: { job, company }, isSaved, isSignedIn }:
           {/* Job info */}
           <div className="min-w-0 flex-1">
             <p className="text-xs text-muted-foreground">{company?.name ?? "Unknown Company"}</p>
-            <Link
-              href={`/jobs/${job.slug}`}
-              className="mt-0.5 block font-semibold leading-tight text-foreground transition-colors hover:text-primary"
-            >
+            <p className="mt-0.5 font-semibold leading-tight text-foreground transition-colors group-hover:text-primary">
               {job.title}
-            </Link>
+            </p>
             <div className="mt-1.5 flex flex-wrap items-center gap-2">
               {job.location && (
                 <span className="flex items-center gap-1 text-xs text-muted-foreground">
@@ -60,43 +68,27 @@ export default function JobCard({ data: { job, company }, isSaved, isSignedIn }:
                   Remote
                 </Badge>
               )}
-              {job.employmentType && (
-                <Badge variant="outline" className="text-xs capitalize">
-                  {job.employmentType.replace("-", " ")}
-                </Badge>
-              )}
-              {job.experienceLevel && (
-                <Badge variant="outline" className="text-xs capitalize">
-                  {job.experienceLevel}
-                </Badge>
-              )}
             </div>
           </div>
         </div>
 
-        {/* Save + Apply buttons */}
-        <div className="flex shrink-0 items-center gap-1">
+        {/* Save button */}
+        <div
+          className="shrink-0"
+          onClick={(e) => e.preventDefault()}
+        >
           <SaveButton jobId={job.id} initialSaved={isSaved} isSignedIn={isSignedIn} />
-          <Button
-            size="sm"
-            variant={job.isFeatured ? "default" : "outline"}
-            className="shrink-0 min-h-[40px]"
-            render={<a href={job.applyUrl} target="_blank" rel="noopener noreferrer" />}
-            nativeButton={false}
-          >
-            Apply <ExternalLink className="ml-1 h-3 w-3" />
-          </Button>
         </div>
       </div>
 
-      {/* Tags + salary + date row */}
+      {/* Tags + meta row */}
       <div className="mt-3.5 flex flex-col gap-2 sm:flex-row sm:flex-wrap sm:items-center sm:justify-between">
         <div className="flex flex-wrap items-center gap-1.5">
           {visibleTags.map((tag) => (
             <Badge
               key={tag}
               variant="outline"
-              className="border-border/60 text-xs font-normal text-muted-foreground"
+              className="border-border/60 font-mono text-xs font-normal text-muted-foreground"
             >
               {tag}
             </Badge>
@@ -119,8 +111,13 @@ export default function JobCard({ data: { job, company }, isSaved, isSignedIn }:
               {formatDistanceToNow(new Date(job.postedAt), { addSuffix: true })}
             </span>
           )}
+          {SOURCE_LABELS[job.source ?? ""] && (
+            <span className="text-xs text-muted-foreground/60">
+              via {SOURCE_LABELS[job.source ?? ""]}
+            </span>
+          )}
         </div>
       </div>
-    </div>
+    </Link>
   );
 }

@@ -5,7 +5,7 @@ import AlertInput from "./AlertInput";
 
 export default function DualCTA() {
   return (
-    <section className="py-16">
+    <section className="border-t border-border/50 bg-muted/40 py-20">
       <div className="mx-auto max-w-screen-2xl px-6 sm:px-10">
         <div className="grid grid-cols-1 gap-6 lg:grid-cols-2">
           {/* Left: Job alerts */}
@@ -37,7 +37,7 @@ export default function DualCTA() {
               </div>
               <h2 className="font-heading mb-2 text-2xl font-bold sm:text-3xl">Hiring robotics talent?</h2>
               <p className="mb-6 text-muted-foreground">
-                Reach 45,000+ robotics engineers actively looking for their next
+                Reach robotics engineers actively looking for their next
                 opportunity. Post your job in minutes.
               </p>
               <ul className="mb-8 space-y-2.5">

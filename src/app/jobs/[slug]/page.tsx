@@ -1,6 +1,5 @@
 import { notFound } from "next/navigation";
 import type { Metadata } from "next";
-import Image from "next/image";
 import Link from "next/link";
 import { formatDistanceToNow } from "date-fns";
 import {
@@ -18,6 +17,7 @@ import {
 } from "lucide-react";
 import { db } from "@/lib/db";
 import { jobs } from "@/lib/db/schema";
+import { CompanyLogo } from "@/components/ui/company-logo";
 import { eq } from "drizzle-orm";
 import { getJobBySlug, getSimilarJobs } from "@/lib/queries/jobs";
 import { getCompanyJobCount } from "@/lib/queries/companies";
@@ -181,26 +181,14 @@ export default async function JobDetailPage({
           <div className="space-y-5 lg:col-span-8">
             {/* Hero card */}
             <div className="overflow-hidden rounded-2xl border border-border bg-card">
-              {/* Green accent strip */}
-              <div className="h-1 bg-teal-500" />
+              {/* Accent strip */}
+              <div className="h-1 bg-primary" />
 
               <div className="p-6 sm:p-8">
                 {/* Logo + title block */}
                 <div className="flex items-start gap-4">
                   <div className="flex h-16 w-16 shrink-0 items-center justify-center overflow-hidden rounded-xl border border-border bg-muted">
-                    {company?.logoUrl ? (
-                      <Image
-                        src={company.logoUrl}
-                        alt={company.name}
-                        width={64}
-                        height={64}
-                        className="object-contain"
-                      />
-                    ) : (
-                      <span className="text-2xl font-bold text-muted-foreground">
-                        {company?.name?.[0] ?? "?"}
-                      </span>
-                    )}
+                    <CompanyLogo name={company?.name ?? "?"} logoUrl={company?.logoUrl} website={company?.website} size={64} />
                   </div>
 
                   <div className="min-w-0 flex-1">
@@ -270,7 +258,7 @@ export default async function JobDetailPage({
                     href={job.applyUrl}
                     target="_blank"
                     rel="noopener noreferrer"
-                    className="inline-flex items-center gap-2 rounded-xl bg-teal-600 px-7 py-3 text-sm font-semibold text-white shadow-sm transition-colors hover:bg-teal-700 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-teal-600"
+                    className="inline-flex items-center gap-2 rounded-xl bg-primary px-7 py-3 text-sm font-semibold text-primary-foreground shadow-sm transition-colors hover:bg-primary/90 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
                   >
                     Apply for this position
                     <ExternalLink className="h-4 w-4" />
@@ -290,7 +278,7 @@ export default async function JobDetailPage({
                     <Link
                       key={tag}
                       href={`/jobs?tags=${encodeURIComponent(tag)}`}
-                      className="inline-flex items-center rounded-lg border border-border bg-muted px-3 py-1.5 font-mono text-xs font-medium text-foreground transition-colors hover:border-teal-400 hover:bg-teal-50 hover:text-teal-700"
+                      className="inline-flex items-center rounded-lg border border-border bg-muted px-3 py-1.5 font-mono text-xs font-medium text-foreground transition-colors hover:border-primary/50 hover:bg-primary/[0.06] hover:text-primary"
                     >
                       {tag}
                     </Link>
@@ -327,7 +315,7 @@ export default async function JobDetailPage({
             />
 
             {/* Bottom apply CTA (mobile-friendly reinforcement) */}
-            <div className="rounded-2xl border border-teal-100 bg-gradient-to-br from-teal-50 to-white p-6 sm:hidden">
+            <div className="rounded-2xl border border-primary/20 bg-gradient-to-br from-primary/5 to-background p-6 sm:hidden">
               <p className="mb-3 text-sm font-medium text-foreground">
                 Ready to apply?
               </p>
@@ -335,7 +323,7 @@ export default async function JobDetailPage({
                 href={job.applyUrl}
                 target="_blank"
                 rel="noopener noreferrer"
-                className="inline-flex w-full items-center justify-center gap-2 rounded-xl bg-teal-600 px-6 py-3 text-sm font-semibold text-white transition-colors hover:bg-teal-700"
+                className="inline-flex w-full items-center justify-center gap-2 rounded-xl bg-primary px-6 py-3 text-sm font-semibold text-primary-foreground transition-colors hover:bg-primary/90"
               >
                 Apply for this position
                 <ExternalLink className="h-4 w-4" />
@@ -354,19 +342,7 @@ export default async function JobDetailPage({
                   </h3>
                   <div className="flex items-center gap-3">
                     <div className="flex h-10 w-10 shrink-0 items-center justify-center overflow-hidden rounded-lg border border-border bg-muted">
-                      {company.logoUrl ? (
-                        <Image
-                          src={company.logoUrl}
-                          alt={company.name}
-                          width={40}
-                          height={40}
-                          className="object-contain"
-                        />
-                      ) : (
-                        <span className="text-sm font-bold text-muted-foreground">
-                          {company.name[0]}
-                        </span>
-                      )}
+                      <CompanyLogo name={company.name} logoUrl={company.logoUrl} website={company.website} size={40} />
                     </div>
                     <div className="min-w-0">
                       <p className="truncate font-semibold text-foreground">
@@ -417,19 +393,7 @@ export default async function JobDetailPage({
                         className="flex items-start gap-3 rounded-xl border border-border p-3 transition-colors hover:bg-muted"
                       >
                         <div className="flex h-8 w-8 shrink-0 items-center justify-center overflow-hidden rounded-lg border border-border bg-muted">
-                          {sCo?.logoUrl ? (
-                            <Image
-                              src={sCo.logoUrl}
-                              alt={sCo.name}
-                              width={32}
-                              height={32}
-                              className="object-contain"
-                            />
-                          ) : (
-                            <span className="text-xs font-bold text-muted-foreground">
-                              {sCo?.name?.[0] ?? "?"}
-                            </span>
-                          )}
+                          <CompanyLogo name={sCo?.name ?? "?"} logoUrl={sCo?.logoUrl} website={sCo?.website} size={32} />
                         </div>
                         <div className="min-w-0">
                           <p className="truncate text-xs text-muted-foreground">
@@ -452,17 +416,17 @@ export default async function JobDetailPage({
               )}
 
               {/* Alert CTA */}
-              <div className="rounded-2xl border border-teal-200 bg-teal-50 p-5">
-                <Bell className="mb-2 h-5 w-5 text-teal-600" />
-                <h3 className="text-sm font-semibold text-teal-900">
+              <div className="rounded-2xl border border-primary/20 bg-primary/5 p-5">
+                <Bell className="mb-2 h-5 w-5 text-primary" />
+                <h3 className="text-sm font-semibold text-foreground">
                   Get job alerts
                 </h3>
-                <p className="mt-1 text-xs leading-5 text-teal-700">
+                <p className="mt-1 text-xs leading-5 text-muted-foreground">
                   Be first to hear about similar roles at top robotics companies.
                 </p>
                 <Link
                   href={alertHref}
-                  className="mt-3 inline-flex items-center gap-1.5 rounded-lg bg-teal-600 px-4 py-2 text-xs font-semibold text-white transition-colors hover:bg-teal-700"
+                  className="mt-3 inline-flex items-center gap-1.5 rounded-lg bg-primary px-4 py-2 text-xs font-semibold text-primary-foreground transition-colors hover:bg-primary/90"
                 >
                   Set up alert
                   <Bell className="h-3 w-3" />
@@ -489,7 +453,7 @@ function MetaPill({
     <span
       className={`inline-flex items-center gap-1.5 rounded-full border px-3 py-1.5 text-xs font-medium capitalize ${
         accent
-          ? "border-teal-200 bg-teal-50 text-teal-700"
+          ? "border-primary/30 bg-primary/10 text-primary"
           : "border-border bg-muted text-foreground"
       }`}
     >

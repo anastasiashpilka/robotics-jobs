@@ -1,8 +1,8 @@
 "use client";
 
 import { useSearchParams, useRouter } from "next/navigation";
-import { useCallback, useEffect, useState, useTransition } from "react";
-import { Search, SlidersHorizontal, X } from "lucide-react";
+import { useCallback, useEffect, useRef, useState, useTransition } from "react";
+import { Globe, MapPin, Search, SlidersHorizontal, Wifi, X } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -11,6 +11,7 @@ import { Separator } from "@/components/ui/separator";
 import { Sheet, SheetContent, SheetClose } from "@/components/ui/sheet";
 import { Badge } from "@/components/ui/badge";
 import { cn } from "@/lib/utils";
+import type { LocationSuggestion } from "@/app/api/locations/route";
 import {
   EXPERIENCE_LEVELS,
   EMPLOYMENT_TYPES,
@@ -74,6 +75,168 @@ function useFilters() {
   return { searchParams, setFilter, toggleArray, clearAll, hasFilters, activeCount, isPending };
 }
 
+function LocationCombobox({
+  value,
+  jobQuery,
+  onChange,
+}: {
+  value: string;
+  jobQuery: string;
+  onChange: (val: string | null) => void;
+}) {
+  const [inputValue, setInputValue] = useState(value);
+  // Sync with URL param changes (e.g., "Clear all") using getDerived pattern
+  const [prevPropValue, setPrevPropValue] = useState(value);
+  if (value !== prevPropValue) {
+    setPrevPropValue(value);
+    setInputValue(value);
+  }
+
+  const [suggestions, setSuggestions] = useState<LocationSuggestion[]>([]);
+  const [showDropdown, setShowDropdown] = useState(false);
+  const [loading, setLoading] = useState(false);
+  const [focusedIdx, setFocusedIdx] = useState(-1);
+  const wrapperRef = useRef<HTMLDivElement>(null);
+  const timerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+
+  // Derive: only show dropdown when there's actual input text
+  const isOpen = showDropdown && inputValue.trim().length > 0 && suggestions.length > 0;
+
+  // Fetch suggestions with 280ms debounce — no synchronous setState calls
+  useEffect(() => {
+    if (timerRef.current) clearTimeout(timerRef.current);
+    if (!inputValue.trim()) return;
+    setLoading(true);
+    timerRef.current = setTimeout(async () => {
+      try {
+        const params = new URLSearchParams({ q: inputValue.trim() });
+        if (jobQuery) params.set("query", jobQuery);
+        const res = await fetch(`/api/locations?${params}`);
+        const data: LocationSuggestion[] = await res.json();
+        setSuggestions(data);
+        setShowDropdown(true);
+        setFocusedIdx(-1);
+      } finally {
+        setLoading(false);
+      }
+    }, 280);
+    return () => { if (timerRef.current) clearTimeout(timerRef.current); };
+  }, [inputValue, jobQuery]);
+
+  // Close on outside click
+  useEffect(() => {
+    function onOutside(e: MouseEvent) {
+      if (wrapperRef.current && !wrapperRef.current.contains(e.target as Node)) {
+        setShowDropdown(false);
+      }
+    }
+    document.addEventListener("mousedown", onOutside);
+    return () => document.removeEventListener("mousedown", onOutside);
+  }, []);
+
+  function select(suggestion: LocationSuggestion) {
+    setInputValue(suggestion.value);
+    setShowDropdown(false);
+    onChange(suggestion.value);
+  }
+
+  function handleKeyDown(e: React.KeyboardEvent<HTMLInputElement>) {
+    if (e.key === "ArrowDown") {
+      e.preventDefault();
+      setFocusedIdx((i) => Math.min(i + 1, suggestions.length - 1));
+    } else if (e.key === "ArrowUp") {
+      e.preventDefault();
+      setFocusedIdx((i) => Math.max(i - 1, -1));
+    } else if (e.key === "Enter") {
+      e.preventDefault();
+      if (focusedIdx >= 0 && suggestions[focusedIdx]) {
+        select(suggestions[focusedIdx]);
+      } else {
+        setShowDropdown(false);
+        onChange(inputValue.trim() || null);
+      }
+    } else if (e.key === "Escape") {
+      setShowDropdown(false);
+    }
+  }
+
+  const SuggestionIcon = ({ type }: { type: LocationSuggestion["type"] }) => {
+    if (type === "remote") return <Wifi className="h-3.5 w-3.5 shrink-0 text-emerald-500" />;
+    if (type === "country") return <Globe className="h-3.5 w-3.5 shrink-0 text-blue-500" />;
+    return <MapPin className="h-3.5 w-3.5 shrink-0 text-muted-foreground" />;
+  };
+
+  return (
+    <div ref={wrapperRef} className="relative">
+      <div className="relative">
+        <MapPin className="absolute left-2.5 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-muted-foreground pointer-events-none" />
+        <Input
+          placeholder="City, country, or Remote"
+          className={cn("h-11 pl-8 text-sm lg:h-9", inputValue && "pr-7")}
+          value={inputValue}
+          onChange={(e) => setInputValue(e.target.value)}
+          onKeyDown={handleKeyDown}
+          onFocus={() => { if (suggestions.length > 0) setShowDropdown(true); }}
+          onBlur={(e) => {
+            setTimeout(() => {
+              if (!wrapperRef.current?.contains(document.activeElement)) {
+                setShowDropdown(false);
+                onChange(e.target.value.trim() || null);
+              }
+            }, 150);
+          }}
+          aria-autocomplete="list"
+          aria-expanded={isOpen}
+          autoComplete="off"
+        />
+        {inputValue && (
+          <button
+            type="button"
+            onClick={() => { setInputValue(""); setSuggestions([]); setShowDropdown(false); onChange(null); }}
+            className="absolute right-2 top-1/2 -translate-y-1/2 rounded p-0.5 text-muted-foreground transition-colors hover:text-foreground"
+            tabIndex={-1}
+          >
+            <X className="h-3 w-3" />
+          </button>
+        )}
+      </div>
+
+      {isOpen && (
+        <div className="absolute top-full left-0 right-0 z-50 mt-1 overflow-hidden rounded-lg border border-border bg-popover shadow-lg">
+          <ul role="listbox" className="py-1">
+            {suggestions.map((s, i) => (
+              <li
+                key={s.value}
+                role="option"
+                aria-selected={i === focusedIdx}
+                onMouseDown={(e) => { e.preventDefault(); select(s); }}
+                onMouseEnter={() => setFocusedIdx(i)}
+                className={cn(
+                  "flex cursor-pointer items-center gap-2.5 px-3 py-2 text-sm transition-colors",
+                  i === focusedIdx
+                    ? "bg-accent text-accent-foreground"
+                    : "text-foreground hover:bg-accent/50"
+                )}
+              >
+                <SuggestionIcon type={s.type} />
+                <span className="flex-1 truncate">{s.label}</span>
+                <span className="shrink-0 text-xs tabular-nums text-muted-foreground">
+                  {s.count} {s.count === 1 ? "job" : "jobs"}
+                </span>
+              </li>
+            ))}
+          </ul>
+          {loading && (
+            <div className="border-t border-border px-3 py-2 text-xs text-muted-foreground">
+              Searching…
+            </div>
+          )}
+        </div>
+      )}
+    </div>
+  );
+}
+
 function FilterPanel({ onClose }: { onClose?: () => void }) {
   const { searchParams, setFilter, toggleArray, clearAll, hasFilters, isPending } =
     useFilters();
@@ -82,10 +245,12 @@ function FilterPanel({ onClose }: { onClose?: () => void }) {
   const location = searchParams.get("location") ?? "";
 
   const [queryInput, setQueryInput] = useState(query);
-  const [locationInput, setLocationInput] = useState(location);
-
-  useEffect(() => { setQueryInput(query); }, [query]);
-  useEffect(() => { setLocationInput(location); }, [location]);
+  // Sync with URL param changes using getDerived pattern (avoids setState-in-effect)
+  const [prevQuery, setPrevQuery] = useState(query);
+  if (query !== prevQuery) {
+    setPrevQuery(query);
+    setQueryInput(query);
+  }
 
   const remote = searchParams.get("remote") === "true";
   const experiences = searchParams.getAll("experience");
@@ -97,7 +262,7 @@ function FilterPanel({ onClose }: { onClose?: () => void }) {
     <div className={cn("space-y-5", isPending && "pointer-events-none opacity-60")}>
       {/* Header — desktop only (mobile uses sheet header) */}
       <div className="hidden items-center justify-between lg:flex">
-        <span className="text-sm font-semibold">Filters</span>
+        <span className="text-base font-semibold">Filters</span>
         {hasFilters && (
           <button
             onClick={clearAll}
@@ -131,20 +296,15 @@ function FilterPanel({ onClose }: { onClose?: () => void }) {
         </div>
       </div>
 
-      {/* Location */}
+      {/* Location with autocomplete */}
       <div className="space-y-1.5">
         <Label className="text-xs font-medium uppercase tracking-wide text-muted-foreground">
           Location
         </Label>
-        <Input
-          placeholder="City, state, or country"
-          className="h-11 text-sm lg:h-9"
-          value={locationInput}
-          onChange={(e) => setLocationInput(e.target.value)}
-          onKeyDown={(e) => {
-            if (e.key === "Enter") setFilter("location", e.currentTarget.value || null);
-          }}
-          onBlur={(e) => setFilter("location", e.currentTarget.value || null)}
+        <LocationCombobox
+          value={location}
+          jobQuery={query}
+          onChange={(val) => setFilter("location", val)}
         />
       </div>
 

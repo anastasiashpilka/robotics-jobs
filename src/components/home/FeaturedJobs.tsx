@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { ArrowRight } from "lucide-react";
 import { Button } from "@/components/ui/button";
+import { SectionLink } from "@/components/ui/section-link";
 import JobCard from "@/components/jobs/JobCard";
 import { getFeaturedJobs } from "@/lib/queries/jobs";
 import { auth } from "@/auth";
@@ -14,7 +15,7 @@ export default async function FeaturedJobs() {
   if (featured.length === 0) return null;
 
   return (
-    <section className="border-b border-border py-16">
+    <section className="py-20">
       <div className="mx-auto max-w-screen-2xl px-6 sm:px-10">
         <div className="mb-10 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
           <div>
@@ -23,12 +24,7 @@ export default async function FeaturedJobs() {
               Hand-picked roles from top robotics companies
             </p>
           </div>
-          <Link
-            href="/jobs"
-            className="flex shrink-0 items-center gap-1 text-sm text-primary hover:underline"
-          >
-            View all jobs <ArrowRight className="h-4 w-4" />
-          </Link>
+          <SectionLink href="/jobs">View all jobs</SectionLink>
         </div>
         <div className="-mx-4 flex gap-4 overflow-x-auto px-4 pb-4 sm:mx-0 sm:grid sm:grid-cols-2 sm:overflow-visible sm:px-0 sm:pb-0 xl:grid-cols-3">
           {featured.map((item) => (

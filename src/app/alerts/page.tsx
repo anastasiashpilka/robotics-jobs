@@ -2,6 +2,8 @@ import type { Metadata } from "next";
 import { Suspense } from "react";
 import { Bell, CheckCircle, Zap, Shield } from "lucide-react";
 import AlertForm from "@/components/alerts/AlertForm";
+import { getAlertSubscriberCount } from "@/lib/queries/jobs";
+import { formatStat } from "@/lib/utils";
 
 export const metadata: Metadata = {
   title: "Job Alerts",
@@ -32,7 +34,8 @@ const benefits = [
   },
 ];
 
-export default function AlertsPage() {
+export default async function AlertsPage() {
+  const subscriberCount = formatStat(await getAlertSubscriberCount());
   return (
     <div className="md:flex md:h-[calc(100dvh-4rem)] md:overflow-hidden">
       {/* Left panel — context, always visible on tablet+ */}
@@ -65,13 +68,15 @@ export default function AlertsPage() {
             ))}
           </ul>
 
-          {/* Social proof */}
-          <div className="mt-10 rounded-xl border border-border bg-muted/40 px-4 py-4">
-            <p className="text-sm text-muted-foreground">
-              <span className="font-semibold text-foreground">2,400+</span> engineers
-              already receive weekly robotics job digests.
-            </p>
-          </div>
+          {/* Social proof — only shown when count is meaningful */}
+          {subscriberCount && (
+            <div className="mt-10 rounded-xl border border-border bg-muted/40 px-4 py-4">
+              <p className="text-sm text-muted-foreground">
+                <span className="font-semibold text-foreground">{subscriberCount}</span>{" "}
+                engineers already receive weekly robotics job digests.
+              </p>
+            </div>
+          )}
         </div>
       </div>
 

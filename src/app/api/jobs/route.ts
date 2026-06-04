@@ -7,7 +7,7 @@ import { upsertCompanyByName } from "@/lib/queries/companies";
 import { createDirectJob } from "@/lib/queries/jobs";
 import type { ExperienceLevel, EmploymentType } from "@/lib/types";
 
-const ADMIN_EMAIL = "archiolidius@gmail.com";
+const ADMIN_EMAIL = "anastasia.shpilka06@gmail.com";
 
 export async function POST(req: NextRequest) {
   try {

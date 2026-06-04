@@ -89,6 +89,8 @@ export async function scrapeGreenhouse(): Promise<{
         location.toLowerCase().includes("remote") ||
         location.toLowerCase().includes("anywhere");
 
+      const applyUrl = `${ghJob.absolute_url}#app`;
+
       if (existingMap.has(externalId)) {
         await db
           .update(jobs)
@@ -99,7 +101,7 @@ export async function scrapeGreenhouse(): Promise<{
             isRemote,
             tags,
             categories,
-            applyUrl: ghJob.absolute_url,
+            applyUrl,
             isActive: true,
             postedAt: new Date(ghJob.updated_at),
           })
@@ -120,7 +122,7 @@ export async function scrapeGreenhouse(): Promise<{
           source: "greenhouse",
           sourceUrl: `https://api.greenhouse.io/v1/boards/${boardSlug}/jobs/${ghJob.id}`,
           externalId,
-          applyUrl: ghJob.absolute_url,
+          applyUrl,
           isActive: true,
           postedAt: new Date(ghJob.updated_at),
         });

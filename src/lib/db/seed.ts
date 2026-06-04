@@ -21,7 +21,7 @@ async function seed() {
       {
         name: "Boston Dynamics",
         slug: "boston-dynamics",
-        logoUrl: "https://img.logo.dev/bostondynamics.com",
+        logoUrl: "https://t0.gstatic.com/faviconV2?client=SOCIAL&type=FAVICON&fallback_opts=TYPE,SIZE,URL&url=https://bostondynamics.com&size=128",
         website: "https://www.bostondynamics.com",
         description:
           "Boston Dynamics builds advanced robots with unprecedented mobility, dexterity and intelligence. Known for Spot, Atlas, and Stretch robots.",
@@ -35,7 +35,7 @@ async function seed() {
       {
         name: "Figure AI",
         slug: "figure-ai",
-        logoUrl: "https://img.logo.dev/figure.ai",
+        logoUrl: "https://t0.gstatic.com/faviconV2?client=SOCIAL&type=FAVICON&fallback_opts=TYPE,SIZE,URL&url=https://figure.ai&size=128",
         website: "https://www.figure.ai",
         description:
           "Figure is building general purpose humanoid robots designed to perform unsafe, undesirable, and repetitive tasks. Backed by OpenAI, Microsoft, and NVIDIA.",
@@ -49,7 +49,7 @@ async function seed() {
       {
         name: "Waymo",
         slug: "waymo",
-        logoUrl: "https://img.logo.dev/waymo.com",
+        logoUrl: "https://t0.gstatic.com/faviconV2?client=SOCIAL&type=FAVICON&fallback_opts=TYPE,SIZE,URL&url=https://waymo.com&size=128",
         website: "https://waymo.com",
         description:
           "Waymo is an autonomous driving technology company with a mission to make it safe and easy for people and things to move around.",
@@ -63,7 +63,7 @@ async function seed() {
       {
         name: "Agility Robotics",
         slug: "agility-robotics",
-        logoUrl: "https://img.logo.dev/agilityrobotics.com",
+        logoUrl: "https://t0.gstatic.com/faviconV2?client=SOCIAL&type=FAVICON&fallback_opts=TYPE,SIZE,URL&url=https://agilityrobotics.com&size=128",
         website: "https://agilityrobotics.com",
         description:
           "Agility Robotics creates robots for real-world work alongside people. Digit is their bipedal humanoid robot designed for logistics and manufacturing.",
@@ -77,7 +77,7 @@ async function seed() {
       {
         name: "Apptronik",
         slug: "apptronik",
-        logoUrl: "https://img.logo.dev/apptronik.com",
+        logoUrl: "https://t0.gstatic.com/faviconV2?client=SOCIAL&type=FAVICON&fallback_opts=TYPE,SIZE,URL&url=https://apptronik.com&size=128",
         website: "https://apptronik.com",
         description:
           "Apptronik is building general-purpose humanoid robots (Apollo) for commercial applications in manufacturing, logistics, and retail. Partner of NASA and Google.",
@@ -91,7 +91,7 @@ async function seed() {
       {
         name: "Locus Robotics",
         slug: "locus-robotics",
-        logoUrl: "https://img.logo.dev/locusrobotics.com",
+        logoUrl: "https://t0.gstatic.com/faviconV2?client=SOCIAL&type=FAVICON&fallback_opts=TYPE,SIZE,URL&url=https://locusrobotics.com&size=128",
         website: "https://locusrobotics.com",
         description:
           "Locus Robotics delivers industry-leading warehouse automation solutions. Their LocusBot robots work collaboratively with human workers to optimize fulfillment.",
@@ -105,7 +105,7 @@ async function seed() {
       {
         name: "Nuro",
         slug: "nuro",
-        logoUrl: "https://img.logo.dev/nuro.ai",
+        logoUrl: "https://t0.gstatic.com/faviconV2?client=SOCIAL&type=FAVICON&fallback_opts=TYPE,SIZE,URL&url=https://nuro.ai&size=128",
         website: "https://nuro.ai",
         description:
           "Nuro is pioneering autonomous delivery with custom-built, self-driving vehicles. Backed by SoftBank, Google, and T. Rowe Price.",
@@ -119,7 +119,7 @@ async function seed() {
       {
         name: "Universal Robots",
         slug: "universal-robots",
-        logoUrl: "https://img.logo.dev/universal-robots.com",
+        logoUrl: "https://t0.gstatic.com/faviconV2?client=SOCIAL&type=FAVICON&fallback_opts=TYPE,SIZE,URL&url=https://universal-robots.com&size=128",
         website: "https://www.universal-robots.com",
         description:
           "Universal Robots is the world's leading manufacturer of collaborative robots (cobots). Their lightweight, flexible robot arms are deployed in thousands of facilities worldwide.",
@@ -134,7 +134,7 @@ async function seed() {
       {
         name: "Skydio",
         slug: "skydio",
-        logoUrl: "https://img.logo.dev/skydio.com",
+        logoUrl: "https://t0.gstatic.com/faviconV2?client=SOCIAL&type=FAVICON&fallback_opts=TYPE,SIZE,URL&url=https://skydio.com&size=128",
         website: "https://www.skydio.com",
         description:
           "Skydio builds autonomous drones powered by AI. Their drones navigate complex environments without a pilot using onboard computer vision.",
@@ -148,7 +148,7 @@ async function seed() {
       {
         name: "Aurora Innovation",
         slug: "aurora-innovation",
-        logoUrl: "https://img.logo.dev/aurora.tech",
+        logoUrl: "https://t0.gstatic.com/faviconV2?client=SOCIAL&type=FAVICON&fallback_opts=TYPE,SIZE,URL&url=https://aurora.tech&size=128",
         website: "https://aurora.tech",
         description:
           "Aurora develops the Aurora Driver, a self-driving system designed to deliver the benefits of autonomous technology safely and efficiently.",
@@ -162,7 +162,7 @@ async function seed() {
       {
         name: "Joby Aviation",
         slug: "joby-aviation",
-        logoUrl: "https://img.logo.dev/jobyaviation.com",
+        logoUrl: "https://t0.gstatic.com/faviconV2?client=SOCIAL&type=FAVICON&fallback_opts=TYPE,SIZE,URL&url=https://jobyaviation.com&size=128",
         website: "https://www.jobyaviation.com",
         description:
           "Joby Aviation is developing an electric vertical take-off and landing (eVTOL) aircraft to offer air taxi services as part of a sustainable future.",
@@ -176,7 +176,7 @@ async function seed() {
       {
         name: "Anduril Industries",
         slug: "anduril-industries",
-        logoUrl: "https://img.logo.dev/anduril.com",
+        logoUrl: "https://t0.gstatic.com/faviconV2?client=SOCIAL&type=FAVICON&fallback_opts=TYPE,SIZE,URL&url=https://anduril.com&size=128",
         website: "https://www.anduril.com",
         description:
           "Anduril builds autonomous systems and AI-powered defense technology including autonomous aircraft, underwater vehicles, and sensing systems.",
@@ -190,7 +190,7 @@ async function seed() {
       {
         name: "Motional",
         slug: "motional",
-        logoUrl: "https://img.logo.dev/motional.com",
+        logoUrl: "https://t0.gstatic.com/faviconV2?client=SOCIAL&type=FAVICON&fallback_opts=TYPE,SIZE,URL&url=https://motional.com&size=128",
         website: "https://motional.com",
         description:
           "Motional is making driverless vehicles a safe, reliable, and accessible reality. A Hyundai and Aptiv joint venture.",
@@ -204,7 +204,7 @@ async function seed() {
       {
         name: "Sarcos Technology and Robotics",
         slug: "sarcos",
-        logoUrl: "https://img.logo.dev/sarcos.com",
+        logoUrl: "https://t0.gstatic.com/faviconV2?client=SOCIAL&type=FAVICON&fallback_opts=TYPE,SIZE,URL&url=https://sarcos.com&size=128",
         website: "https://www.sarcos.com",
         description:
           "Sarcos designs, develops, and manufactures a broad range of dexterous robotic systems for industrial use, focused on full-body exoskeletons.",

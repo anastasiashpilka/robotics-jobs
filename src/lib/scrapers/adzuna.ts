@@ -9,8 +9,8 @@ import {
 } from "./shared";
 import { upsertCompanyFromJob } from "./company-utils";
 
-// 9 countries with active robotics industries
-// Total API calls per sync: 9 countries × 3 queries × 1 page = 27 calls
+// All Adzuna-supported countries with robotics industries
+// Total API calls per sync: 16 countries × 3 queries × 1 page = 48 calls
 const COUNTRIES = [
   "us", // United States
   "gb", // United Kingdom
@@ -21,6 +21,13 @@ const COUNTRIES = [
   "nl", // Netherlands
   "sg", // Singapore
   "in", // India
+  "pl", // Poland
+  "it", // Italy
+  "at", // Austria
+  "br", // Brazil
+  "nz", // New Zealand
+  "za", // South Africa
+  "mx", // Mexico
 ];
 
 const QUERIES = [
@@ -100,7 +107,7 @@ export async function scrapeAdzuna(): Promise<{
     }
   }
 
-  console.log(`[adzuna] Fetched ${seen.size} unique jobs across ${COUNTRIES.length} countries`);
+  console.log(`[adzuna] Fetched ${seen.size} unique jobs across ${COUNTRIES.length} countries (${COUNTRIES.join(", ")})`);
 
   // Load existing adzuna external IDs
   const existing = await db

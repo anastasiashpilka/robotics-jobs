@@ -1,6 +1,7 @@
 import { Sparkles } from "lucide-react";
 import { getJobStats } from "@/lib/queries/jobs";
 import { getCompanyStats } from "@/lib/queries/companies";
+import { formatStat } from "@/lib/utils";
 import HeroSearchBar from "./HeroSearchBar";
 
 export default async function HeroSection() {
@@ -10,7 +11,7 @@ export default async function HeroSection() {
   ]);
 
   return (
-    <section className="dot-grid relative overflow-hidden border-b border-border py-28 lg:py-36">
+    <section className="hex-grid relative overflow-hidden border-b border-border py-28 lg:py-36">
       {/* Background glows */}
       <div className="pointer-events-none absolute inset-0">
         <div className="animate-glow-breathe absolute left-1/2 top-0 h-[560px] w-[900px] -translate-x-1/2 -translate-y-1/3 rounded-full bg-primary/10 blur-3xl" />
@@ -29,7 +30,7 @@ export default async function HeroSection() {
           style={{ animationDelay: "0ms" }}
         >
           <Sparkles className="h-3 w-3" />
-          The #1 robotics job board
+          Built exclusively for robotics engineers
         </div>
 
         {/* Headline */}
@@ -39,7 +40,7 @@ export default async function HeroSection() {
         >
           <h1 className="font-heading text-4xl font-bold tracking-tight sm:text-6xl lg:text-7xl xl:text-8xl">
             Build the future of{" "}
-            <span className="bg-gradient-to-r from-[oklch(0.80_0.16_195)] via-primary to-[oklch(0.50_0.13_245)] bg-clip-text text-transparent">
+            <span className="bg-gradient-to-r from-[oklch(0.80_0.18_195)] via-primary to-[oklch(0.50_0.13_245)] bg-clip-text text-transparent">
               robotics
             </span>
           </h1>
@@ -57,32 +58,35 @@ export default async function HeroSection() {
           <HeroSearchBar />
         </div>
 
-        {/* Stats with vertical dividers */}
-        <div
-          className="animate-hero-fade flex items-center justify-center pt-2"
-          style={{ animationDelay: "240ms" }}
-        >
-          <div className="px-4 text-center sm:px-8">
-            <p className="text-3xl font-bold tabular-nums text-primary sm:text-4xl lg:text-5xl">
-              {stats.total.toLocaleString()}+
-            </p>
-            <p className="mt-1 text-xs text-muted-foreground sm:text-base">Active Jobs</p>
-          </div>
-          <div className="h-8 w-px shrink-0 bg-border sm:h-12" />
-          <div className="px-4 text-center sm:px-8">
-            <p className="text-3xl font-bold tabular-nums text-primary sm:text-4xl lg:text-5xl">
-              {companyCount.toLocaleString()}+
-            </p>
-            <p className="mt-1 text-xs text-muted-foreground sm:text-base">Companies</p>
-          </div>
-          <div className="h-8 w-px shrink-0 bg-border sm:h-12" />
-          <div className="px-4 text-center sm:px-8">
-            <p className="text-3xl font-bold tabular-nums text-primary sm:text-4xl lg:text-5xl">
-              {stats.recentlyAdded.toLocaleString()}+
-            </p>
-            <p className="mt-1 text-xs text-muted-foreground sm:text-base">Added this week</p>
-          </div>
-        </div>
+        {/* Stats with vertical dividers — only rendered when numbers are meaningful */}
+        {(() => {
+          const statItems = [
+            { value: formatStat(stats.total), label: "Active Jobs" },
+            { value: formatStat(companyCount), label: "Companies" },
+            { value: formatStat(stats.recentlyAdded), label: "Added this week" },
+          ].filter((s) => s.value !== null);
+
+          if (statItems.length === 0) return null;
+
+          return (
+            <div
+              className="animate-hero-fade flex items-center justify-center pt-2"
+              style={{ animationDelay: "240ms" }}
+            >
+              {statItems.map((stat, i) => (
+                <div key={stat.label} className="flex items-center">
+                  {i > 0 && <div className="h-8 w-px shrink-0 bg-border sm:h-12" />}
+                  <div className="px-4 text-center sm:px-8">
+                    <p className="font-mono text-3xl font-bold tabular-nums text-primary sm:text-4xl lg:text-5xl">
+                      {stat.value}
+                    </p>
+                    <p className="mt-1 text-xs text-muted-foreground sm:text-base">{stat.label}</p>
+                  </div>
+                </div>
+              ))}
+            </div>
+          );
+        })()}
       </div>
     </section>
   );

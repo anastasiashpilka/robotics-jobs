@@ -14,11 +14,11 @@ function domainFromUrl(url: string): string | null {
 function guessLogoUrl(website: string | null | undefined, name: string): string | null {
   if (website) {
     const domain = domainFromUrl(website);
-    if (domain) return `https://img.logo.dev/${domain}`;
+    if (domain) return `https://t0.gstatic.com/faviconV2?client=SOCIAL&type=FAVICON&fallback_opts=TYPE,SIZE,URL&url=https://${domain}&size=128`;
   }
   // Fallback: guess domain from company name
   const guess = slugify(name, { lower: true, strict: true }).replace(/-/g, "") + ".com";
-  return `https://img.logo.dev/${guess}`;
+  return `https://t0.gstatic.com/faviconV2?client=SOCIAL&type=FAVICON&fallback_opts=TYPE,SIZE,URL&url=https://${guess}&size=128`;
 }
 
 function makeUniqueSlug(base: string, suffix: number): string {
