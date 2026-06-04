@@ -29,3 +29,4 @@ export async function GET(req: NextRequest) {
 
   return NextResponse.redirect(new URL("/alerts?verified=true", req.url));
 }
+
