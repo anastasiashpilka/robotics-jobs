@@ -1,7 +1,7 @@
 "use client";
 
 import { useSearchParams, useRouter } from "next/navigation";
-import { useCallback, useTransition } from "react";
+import { useCallback, useEffect, useRef, useState, useTransition } from "react";
 import { Search, X } from "lucide-react";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -55,6 +55,14 @@ export default function CompanyFilters() {
   const categories = searchParams.getAll("category");
   const hasFilters = query !== "" || categories.length > 0;
 
+  const [inputValue, setInputValue] = useState(query);
+  const debounceRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+
+  // Sync input when URL resets externally (e.g. "Clear all")
+  useEffect(() => {
+    setInputValue(query);
+  }, [query]);
+
   return (
     <div
       className={cn(
@@ -86,11 +94,13 @@ export default function CompanyFilters() {
           <Input
             placeholder="Company name"
             className="h-9 pl-8 text-sm"
-            defaultValue={query}
-            onKeyDown={(e) => {
-              if (e.key === "Enter") setQuery(e.currentTarget.value || null);
+            value={inputValue}
+            onChange={(e) => {
+              const val = e.target.value;
+              setInputValue(val);
+              if (debounceRef.current) clearTimeout(debounceRef.current);
+              debounceRef.current = setTimeout(() => setQuery(val || null), 300);
             }}
-            onBlur={(e) => setQuery(e.currentTarget.value || null)}
           />
         </div>
       </div>

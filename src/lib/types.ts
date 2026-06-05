@@ -102,3 +102,14 @@ export const COMPANY_CATEGORIES: {
   { value: "logistics", label: "Logistics & Warehouse" },
   { value: "defense", label: "Defense & Security" },
 ];
+
+export const CURRENCY_SYMBOLS: Record<string, string> = {
+  USD: "$",
+  EUR: "€",
+  GBP: "£",
+  UAH: "₴",
+  CAD: "CA$",
+  AUD: "A$",
+  JPY: "¥",
+  CHF: "CHF",
+};

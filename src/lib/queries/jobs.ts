@@ -1,7 +1,7 @@
 import { cache } from "react";
 import { db } from "@/lib/db";
-import { jobs, companies, jobAlerts } from "@/lib/db/schema";
-import { eq, and, ilike, or, gte, sql, desc, inArray } from "drizzle-orm";
+import { jobs, companies, jobAlerts, savedJobs, userProfiles } from "@/lib/db/schema";
+import { eq, and, ilike, or, gte, sql, desc, inArray, notInArray } from "drizzle-orm";
 import type { JobFilters, ExperienceLevel, EmploymentType, JobCategory } from "@/lib/types";
 import slugify from "slugify";
 
@@ -308,12 +308,120 @@ export async function createDirectJob(data: {
   return job;
 }
 
+export async function getRecommendedJobs(
+  userId: string,
+  limit = 6
+): Promise<(JobWithCompany & { matchedSkills: string[] })[]> {
+  const [profileRow, savedRows] = await Promise.all([
+    db.query.userProfiles.findFirst({ where: eq(userProfiles.userId, userId) }),
+    db
+      .select({ jobId: savedJobs.jobId, tags: jobs.tags })
+      .from(savedJobs)
+      .innerJoin(jobs, eq(savedJobs.jobId, jobs.id))
+      .where(eq(savedJobs.userId, userId)),
+  ]);
+
+  const skills = profileRow?.skills ?? [];
+  const savedJobIds = savedRows.map((r) => r.jobId);
+  const savedTags = [...new Set(savedRows.flatMap((r) => r.tags ?? []))];
+
+  const whereConditions = [eq(jobs.isActive, true)];
+  if (savedJobIds.length > 0) {
+    whereConditions.push(notInArray(jobs.id, savedJobIds));
+  }
+
+  const skillsArray =
+    skills.length > 0
+      ? sql`ARRAY[${sql.join(skills.map((s) => sql`${s}`), sql`, `)}]::text[]`
+      : sql`ARRAY[]::text[]`;
+  const savedTagsArray =
+    savedTags.length > 0
+      ? sql`ARRAY[${sql.join(savedTags.map((t) => sql`${t}`), sql`, `)}]::text[]`
+      : sql`ARRAY[]::text[]`;
+
+  const scoreExpr = sql<number>`
+    (SELECT COUNT(*) FROM unnest(${jobs.tags}) AS t WHERE t = ANY(${skillsArray})) * 3
+    + (SELECT COUNT(*) FROM unnest(${jobs.tags}) AS t WHERE t = ANY(${savedTagsArray})) * 2
+    + LN(${jobs.viewsCount} + 1) * 0.5
+    + CASE WHEN ${jobs.isFeatured} THEN 5 ELSE 0 END
+  `;
+
+  const rows = await db
+    .select({
+      job: jobs,
+      company: {
+        id: companies.id,
+        name: companies.name,
+        slug: companies.slug,
+        logoUrl: companies.logoUrl,
+        website: companies.website,
+        headquarters: companies.headquarters,
+      },
+      score: scoreExpr,
+    })
+    .from(jobs)
+    .leftJoin(companies, eq(jobs.companyId, companies.id))
+    .where(and(...whereConditions))
+    .orderBy(desc(scoreExpr))
+    .limit(limit);
+
+  return rows.map((r) => ({
+    job: r.job,
+    company: r.company,
+    matchedSkills: skills.filter((s) => (r.job.tags ?? []).includes(s)),
+  }));
+}
+
 export async function getAlertSubscriberCount(): Promise<number> {
   const result = await db
     .select({ count: sql<number>`cast(count(*) as int)` })
     .from(jobAlerts)
     .where(eq(jobAlerts.isVerified, true));
   return result[0]?.count ?? 0;
+}
+
+export async function getSalaryBenchmark(
+  tags: string[],
+  experienceLevel?: string | null
+): Promise<{ median: number | null; min: number | null; max: number | null; count: number }> {
+  if (tags.length === 0) return { median: null, min: null, max: null, count: 0 };
+
+  const conditions = [
+    eq(jobs.isActive, true),
+    sql`${jobs.salaryMax} IS NOT NULL`,
+    sql`${jobs.tags} && ARRAY[${sql.join(tags.map((t) => sql`${t}`), sql`, `)}]::text[]`,
+  ];
+  if (experienceLevel) {
+    conditions.push(eq(jobs.experienceLevel, experienceLevel as never));
+  }
+
+  const rows = await db
+    .select({ salaryMin: jobs.salaryMin, salaryMax: jobs.salaryMax })
+    .from(jobs)
+    .where(and(...conditions))
+    .limit(50);
+
+  if (rows.length === 0) return { median: null, min: null, max: null, count: 0 };
+
+  const mids = rows
+    .map((r) => {
+      if (r.salaryMin && r.salaryMax) return Math.round((r.salaryMin + r.salaryMax) / 2);
+      return r.salaryMax ?? r.salaryMin ?? 0;
+    })
+    .filter(Boolean)
+    .sort((a, b) => a - b);
+
+  const mid = Math.floor(mids.length / 2);
+  const median = mids.length % 2 === 0
+    ? Math.round((mids[mid - 1] + mids[mid]) / 2)
+    : mids[mid];
+
+  return {
+    median,
+    min: mids[0] ?? null,
+    max: mids[mids.length - 1] ?? null,
+    count: mids.length,
+  };
 }
 
 export async function getHomepageCategoryCounts() {

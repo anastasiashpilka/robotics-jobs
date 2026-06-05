@@ -1,10 +1,12 @@
 import type { Metadata } from "next";
+import { Suspense } from "react";
 import { getJobs, parseJobFilters } from "@/lib/queries/jobs";
 import { getSavedJobIds } from "@/lib/queries/saved-jobs";
 import { auth } from "@/auth";
 import JobFilters from "@/components/jobs/JobFilters";
 import JobList from "@/components/jobs/JobList";
 import SortSelect from "@/components/jobs/SortSelect";
+import RecommendedJobs from "@/components/jobs/RecommendedJobs";
 
 type PageProps = {
   searchParams: Promise<Record<string, string | string[] | undefined>>;
@@ -64,6 +66,11 @@ export default async function JobsPage({ searchParams }: PageProps) {
 
         {/* Job list */}
         <main className="min-w-0 flex-1">
+          {session?.user?.id && (
+            <Suspense fallback={null}>
+              <RecommendedJobs userId={session.user.id} />
+            </Suspense>
+          )}
           <JobList
             jobs={jobs}
             count={count}

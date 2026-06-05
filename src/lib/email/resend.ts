@@ -9,4 +9,7 @@ export function getResend(): Resend {
   return _resend;
 }
 
-export const FROM_ADDRESS = "RoboJobs <alerts@robojobs.dev>";
+export const FROM_ADDRESS =
+  process.env.NODE_ENV === "production"
+    ? "RoboJobs <alerts@robojobs.dev>"
+    : "RoboJobs <onboarding@resend.dev>";

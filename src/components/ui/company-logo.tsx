@@ -50,6 +50,16 @@ function toClearbitUrl(website: string): string | null {
   }
 }
 
+function isValidLogoSrc(src: string): boolean {
+  if (src.startsWith("/")) return true;
+  try {
+    const url = new URL(src);
+    return url.protocol === "http:" || url.protocol === "https:";
+  } catch {
+    return false;
+  }
+}
+
 // Convert legacy img.logo.dev and dead clearbit URLs to Google Favicon V2
 function normalizeLogo(logoUrl: string): string {
   const logoDevMatch = logoUrl.match(/^https?:\/\/img\.logo\.dev\/(.+?)(?:\?.*)?$/);
@@ -82,7 +92,8 @@ export function CompanyLogo({ name, logoUrl, website, size, className = "object-
 
   const clearbit = website ? toClearbitUrl(website) : null;
 
-  const effectiveLogo = logoUrl ? normalizeLogo(logoUrl) : null;
+  const normalized = logoUrl ? normalizeLogo(logoUrl) : null;
+  const effectiveLogo = normalized && isValidLogoSrc(normalized) ? normalized : null;
 
   // 1. Try the stored logoUrl first (goes through Next.js optimizer — no unoptimized)
   if (effectiveLogo && !logoFailed) {

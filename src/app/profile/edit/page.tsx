@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import { redirect } from "next/navigation";
 import { auth } from "@/auth";
 import { getUserProfile } from "@/lib/queries/user-profiles";
-import ProfileEditForm from "@/components/profile/ProfileEditForm";
+import ProfileEditContainer from "@/components/profile/ProfileEditContainer";
 
 export const metadata: Metadata = {
   title: "Edit Profile — RoboJobs",
@@ -20,7 +20,7 @@ export default async function ProfileEditPage() {
   return (
     <div className="mx-auto max-w-2xl px-6 py-8 sm:px-10">
       <h1 className="mb-6 text-xl font-semibold">Edit Profile</h1>
-      <ProfileEditForm initialData={profile} />
+      <ProfileEditContainer initialData={profile} />
     </div>
   );
 }

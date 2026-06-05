@@ -30,3 +30,13 @@ export async function getSavedJobs(userId: string): Promise<JobWithCompany[]> {
     .where(eq(savedJobs.userId, userId))
     .orderBy(desc(savedJobs.savedAt));
 }
+
+export async function getSavedJobTags(userId: string): Promise<string[]> {
+  const rows = await db
+    .select({ tags: jobs.tags })
+    .from(savedJobs)
+    .innerJoin(jobs, eq(savedJobs.jobId, jobs.id))
+    .where(eq(savedJobs.userId, userId));
+  const allTags = rows.flatMap((r) => r.tags ?? []);
+  return [...new Set(allTags)];
+}

@@ -17,6 +17,8 @@ import {
   Bell,
   X,
   ChevronRight,
+  BriefcaseBusiness,
+  UserCircle,
 } from "lucide-react";
 import { clsx } from "clsx";
 
@@ -73,6 +75,20 @@ function UserMenu({
           >
             <Bookmark className="h-4 w-4" />
             Saved Jobs
+          </Link>
+          <Link
+            href="/dashboard"
+            className="flex items-center gap-2 px-3 py-2.5 text-sm text-muted-foreground transition-colors hover:bg-muted hover:text-foreground"
+          >
+            <BriefcaseBusiness className="h-4 w-4" />
+            My Applications
+          </Link>
+          <Link
+            href="/profile"
+            className="flex items-center gap-2 px-3 py-2.5 text-sm text-muted-foreground transition-colors hover:bg-muted hover:text-foreground"
+          >
+            <UserCircle className="h-4 w-4" />
+            My Profile
           </Link>
           <div className="h-px bg-border" />
           <button
@@ -224,6 +240,22 @@ export default function Navbar() {
                     >
                       <Bookmark className="h-4 w-4 shrink-0" />
                       Saved Jobs
+                    </Link>
+                    <Link
+                      href="/dashboard"
+                      onClick={() => setOpen(false)}
+                      className="flex min-h-[44px] items-center gap-2.5 rounded-lg px-3 text-sm font-medium text-muted-foreground transition-colors hover:bg-muted hover:text-foreground"
+                    >
+                      <BriefcaseBusiness className="h-4 w-4 shrink-0" />
+                      My Applications
+                    </Link>
+                    <Link
+                      href="/profile"
+                      onClick={() => setOpen(false)}
+                      className="flex min-h-[44px] items-center gap-2.5 rounded-lg px-3 text-sm font-medium text-muted-foreground transition-colors hover:bg-muted hover:text-foreground"
+                    >
+                      <UserCircle className="h-4 w-4 shrink-0" />
+                      My Profile
                     </Link>
                     <button
                       onClick={() => {

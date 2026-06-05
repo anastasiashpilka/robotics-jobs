@@ -19,12 +19,16 @@ import { db } from "@/lib/db";
 import { jobs } from "@/lib/db/schema";
 import { CompanyLogo } from "@/components/ui/company-logo";
 import { eq } from "drizzle-orm";
-import { getJobBySlug, getSimilarJobs } from "@/lib/queries/jobs";
+import { getJobBySlug, getSimilarJobs, getSalaryBenchmark } from "@/lib/queries/jobs";
+import { CURRENCY_SYMBOLS } from "@/lib/types";
 import { getCompanyJobCount } from "@/lib/queries/companies";
+import { getUserProfile } from "@/lib/queries/user-profiles";
+import { auth } from "@/auth";
 import ViewTracker from "./ViewTracker";
 import StickyApply from "./StickyApply";
+import JobPrep from "@/components/jobs/JobPrep";
 
-export const revalidate = 3600;
+export const dynamic = "force-dynamic";
 
 export async function generateStaticParams() {
   const slugs = await db
@@ -86,9 +90,18 @@ function normalizeDescription(desc: string): string {
   return paragraphs || `<p>${escaped}</p>`;
 }
 
-function formatSalary(min?: number | null, max?: number | null) {
+const SOURCE_LABELS: Record<string, string> = {
+  greenhouse: "Greenhouse",
+  lever: "Lever",
+  ashby: "Ashby",
+  jsearch: "JSearch",
+  adzuna: "Adzuna",
+};
+
+function formatSalary(min?: number | null, max?: number | null, currency?: string | null) {
   if (!min && !max) return null;
-  const fmt = (n: number) => `$${Math.round(n / 1000)}k`;
+  const sym = CURRENCY_SYMBOLS[currency ?? "USD"] ?? "$";
+  const fmt = (n: number) => `${sym}${Math.round(n / 1000)}k`;
   if (min && max) return `${fmt(min)} – ${fmt(max)}`;
   if (min) return `${fmt(min)}+`;
   return `up to ${fmt(max!)}`;
@@ -105,12 +118,22 @@ export default async function JobDetailPage({
 
   const { job, company } = data;
 
-  const [similarJobs, jobCount] = await Promise.all([
+  const [session, similarJobs, jobCount, salaryBenchmark] = await Promise.all([
+    auth(),
     getSimilarJobs(job.id, job.tags ?? [], 3),
     company ? getCompanyJobCount(company.id) : Promise.resolve(0),
+    getSalaryBenchmark(job.tags ?? [], job.experienceLevel),
   ]);
 
-  const salary = formatSalary(job.salaryMin, job.salaryMax);
+  const profile = session?.user?.id ? await getUserProfile(session.user.id) : null;
+  const userSkills = profile?.skills ?? [];
+  const jobTags = job.tags ?? [];
+  const matchedSkills = userSkills.filter((s) => jobTags.includes(s));
+  const missingSkills = jobTags.filter((s) => !userSkills.includes(s)).slice(0, 6);
+  const matchScore =
+    jobTags.length > 0 ? Math.round((matchedSkills.length / jobTags.length) * 100) : 0;
+
+  const salary = formatSalary(job.salaryMin, job.salaryMax, job.currency);
 
   const jsonLd = {
     "@context": "https://schema.org/",
@@ -305,6 +328,20 @@ export default async function JobDetailPage({
                     [&_ul]:mb-4 [&_ul]:list-disc [&_ul]:pl-5 [&_ul]:space-y-1"
                   dangerouslySetInnerHTML={{ __html: normalizeDescription(job.description) }}
                 />
+                {job.source && job.source !== "direct" && job.sourceUrl && (
+                  <div className="mt-5 flex items-center gap-1.5 border-t border-border pt-4 text-xs text-muted-foreground">
+                    <span>Originally listed on</span>
+                    <a
+                      href={job.sourceUrl}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="inline-flex items-center gap-0.5 font-medium text-foreground hover:underline"
+                    >
+                      {SOURCE_LABELS[job.source] ?? job.source}
+                      <ExternalLink className="h-3 w-3" />
+                    </a>
+                  </div>
+                )}
               </div>
             )}
 
@@ -334,6 +371,20 @@ export default async function JobDetailPage({
           {/* ── Sidebar ──────────────────────────────────── */}
           <div className="lg:col-span-4">
             <div className="sticky top-24 space-y-5">
+              {/* Job fit & prep — only for signed-in users */}
+              {session?.user?.id && (
+                <JobPrep
+                  jobId={job.id}
+                  jobTitle={job.title}
+                  companyName={company?.name ?? ""}
+                  matchScore={matchScore}
+                  matchedSkills={matchedSkills}
+                  missingSkills={missingSkills}
+                  salaryBenchmark={salaryBenchmark}
+                  currency={job.currency ?? "USD"}
+                />
+              )}
+
               {/* Company card */}
               {company && (
                 <div className="rounded-2xl border border-border bg-card p-5">
@@ -376,6 +427,13 @@ export default async function JobDetailPage({
                     View all {jobCount} open role{jobCount !== 1 ? "s" : ""}
                     <ChevronRight className="h-4 w-4 text-muted-foreground" />
                   </Link>
+                </div>
+              )}
+
+              {/* Views */}
+              {(job.viewsCount ?? 0) > 10 && (
+                <div className="rounded-xl border border-border bg-card px-4 py-3 text-sm text-muted-foreground">
+                  👁 {job.viewsCount?.toLocaleString()} views
                 </div>
               )}
 

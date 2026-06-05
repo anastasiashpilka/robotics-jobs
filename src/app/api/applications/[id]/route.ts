@@ -14,7 +14,7 @@ export async function PATCH(
 
   const { id } = await params;
   const body = await req.json();
-  const { status, notes, followUpDate } = body as Record<string, unknown>;
+  const { status, notes, followUpDate, note } = body as Record<string, unknown>;
 
   if (status !== undefined && !APPLICATION_STATUSES.includes(status as ApplicationStatus))
     return NextResponse.json({ error: "Invalid status" }, { status: 400 });
@@ -28,6 +28,7 @@ export async function PATCH(
         : typeof followUpDate === "string"
         ? new Date(followUpDate)
         : undefined,
+    note: typeof note === "string" ? note : undefined,
   });
 
   if (!updated) return NextResponse.json({ error: "Not found" }, { status: 404 });

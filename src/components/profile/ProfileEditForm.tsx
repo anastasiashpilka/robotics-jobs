@@ -3,6 +3,7 @@
 import { useState } from "react";
 import { useRouter } from "next/navigation";
 import type { UserProfile } from "@/lib/db/schema";
+import type { LiveProfileData } from "./ProfileEditContainer";
 
 const SKILL_SUGGESTIONS = [
   "ROS2", "ROS1", "C++", "Python", "Computer Vision", "SLAM",
@@ -12,42 +13,57 @@ const SKILL_SUGGESTIONS = [
 
 export default function ProfileEditForm({
   initialData,
+  onDataChange,
 }: {
   initialData: UserProfile | null;
+  onDataChange?: (data: LiveProfileData) => void;
 }) {
   const router = useRouter();
   const [saving, setSaving] = useState(false);
+  const [headline, setHeadline] = useState(initialData?.headline ?? "");
+  const [location, setLocation] = useState(initialData?.location ?? "");
+  const [bio, setBio] = useState(initialData?.bio ?? "");
+  const [githubUrl, setGithubUrl] = useState(initialData?.githubUrl ?? "");
+  const [linkedinUrl, setLinkedinUrl] = useState(initialData?.linkedinUrl ?? "");
   const [skills, setSkills] = useState<string[]>(initialData?.skills ?? []);
   const [skillInput, setSkillInput] = useState("");
+
+  function notify(patch: Partial<LiveProfileData> = {}) {
+    onDataChange?.({ headline, location, bio, githubUrl, linkedinUrl, skills, ...patch });
+  }
 
   function addSkill(skill: string) {
     const trimmed = skill.trim();
     if (trimmed && !skills.includes(trimmed)) {
-      setSkills((prev) => [...prev, trimmed]);
+      const next = [...skills, trimmed];
+      setSkills(next);
+      notify({ skills: next });
     }
     setSkillInput("");
   }
 
   function removeSkill(skill: string) {
-    setSkills((prev) => prev.filter((s) => s !== skill));
+    const next = skills.filter((s) => s !== skill);
+    setSkills(next);
+    notify({ skills: next });
   }
 
-  async function handleSubmit(e: React.FormEvent<HTMLFormElement>) {
+  async function handleSubmit(e: { preventDefault(): void; currentTarget: HTMLFormElement }) {
     e.preventDefault();
     setSaving(true);
-    const form = e.currentTarget;
-    const data = Object.fromEntries(new FormData(form));
+    const isOpenToWork =
+      (e.currentTarget.elements.namedItem("isOpenToWork") as HTMLInputElement)?.checked ?? false;
 
     await fetch("/api/profile", {
       method: "PATCH",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({
-        headline: data.headline || null,
-        location: data.location || null,
-        bio: data.bio || null,
-        githubUrl: data.githubUrl || null,
-        linkedinUrl: data.linkedinUrl || null,
-        isOpenToWork: data.isOpenToWork === "on",
+        headline: headline || null,
+        location: location || null,
+        bio: bio || null,
+        githubUrl: githubUrl || null,
+        linkedinUrl: linkedinUrl || null,
+        isOpenToWork,
         skills,
       }),
     });
@@ -58,7 +74,7 @@ export default function ProfileEditForm({
 
   return (
     <form onSubmit={handleSubmit} className="space-y-5">
-      <div className="flex items-center gap-3 rounded-lg border bg-teal-50 px-4 py-3">
+      <div className="flex items-center gap-3 rounded-lg border bg-teal-50 px-4 py-3 dark:bg-teal-900/20">
         <input
           type="checkbox"
           id="isOpenToWork"
@@ -66,16 +82,42 @@ export default function ProfileEditForm({
           defaultChecked={initialData?.isOpenToWork ?? false}
           className="h-4 w-4 accent-teal-600"
         />
-        <label htmlFor="isOpenToWork" className="text-sm font-medium">
+        <label htmlFor="isOpenToWork" className="text-sm font-medium text-teal-900 dark:text-teal-100">
           Open to work
         </label>
       </div>
 
       <div className="grid gap-4 sm:grid-cols-2">
-        <Field label="Headline" name="headline" defaultValue={initialData?.headline ?? ""} placeholder="e.g. Robotics Engineer" />
-        <Field label="Location" name="location" defaultValue={initialData?.location ?? ""} placeholder="e.g. San Francisco, CA" />
-        <Field label="GitHub URL" name="githubUrl" defaultValue={initialData?.githubUrl ?? ""} placeholder="https://github.com/…" type="url" />
-        <Field label="LinkedIn URL" name="linkedinUrl" defaultValue={initialData?.linkedinUrl ?? ""} placeholder="https://linkedin.com/in/…" type="url" />
+        <Field
+          label="Headline"
+          id="headline"
+          value={headline}
+          onChange={(v) => { setHeadline(v); notify({ headline: v }); }}
+          placeholder="e.g. Robotics Engineer"
+        />
+        <Field
+          label="Location"
+          id="location"
+          value={location}
+          onChange={(v) => { setLocation(v); notify({ location: v }); }}
+          placeholder="e.g. San Francisco, CA"
+        />
+        <Field
+          label="GitHub URL"
+          id="githubUrl"
+          type="url"
+          value={githubUrl}
+          onChange={(v) => { setGithubUrl(v); notify({ githubUrl: v }); }}
+          placeholder="https://github.com/…"
+        />
+        <Field
+          label="LinkedIn URL"
+          id="linkedinUrl"
+          type="url"
+          value={linkedinUrl}
+          onChange={(v) => { setLinkedinUrl(v); notify({ linkedinUrl: v }); }}
+          placeholder="https://linkedin.com/in/…"
+        />
       </div>
 
       <div>
@@ -83,7 +125,8 @@ export default function ProfileEditForm({
         <textarea
           name="bio"
           rows={3}
-          defaultValue={initialData?.bio ?? ""}
+          value={bio}
+          onChange={(e) => { setBio(e.target.value); notify({ bio: e.target.value }); }}
           placeholder="Brief description of your background and goals…"
           className="w-full rounded-lg border bg-background px-3 py-2 text-sm outline-none focus:ring-2 focus:ring-teal-500"
         />
@@ -152,18 +195,29 @@ export default function ProfileEditForm({
 }
 
 function Field({
-  label, name, defaultValue, placeholder, type = "text",
+  label,
+  id,
+  value,
+  onChange,
+  placeholder,
+  type = "text",
 }: {
-  label: string; name: string; defaultValue: string; placeholder: string; type?: string;
+  label: string;
+  id: string;
+  value: string;
+  onChange: (v: string) => void;
+  placeholder: string;
+  type?: string;
 }) {
   return (
     <div>
-      <label htmlFor={name} className="mb-1.5 block text-sm font-medium">{label}</label>
+      <label htmlFor={id} className="mb-1.5 block text-sm font-medium">{label}</label>
       <input
-        id={name}
-        name={name}
+        id={id}
+        name={id}
         type={type}
-        defaultValue={defaultValue}
+        value={value}
+        onChange={(e) => onChange(e.target.value)}
         placeholder={placeholder}
         className="w-full rounded-lg border bg-background px-3 py-2 text-sm outline-none focus:ring-2 focus:ring-teal-500"
       />

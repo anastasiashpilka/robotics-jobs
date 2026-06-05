@@ -5,7 +5,7 @@ import { MapPin, Clock } from "lucide-react";
 import { CompanyLogo } from "@/components/ui/company-logo";
 import { formatDistanceToNow } from "date-fns";
 import { Badge } from "@/components/ui/badge";
-import { cn } from "@/lib/utils";
+import { cn, getCurrencySymbol, isClosingSoon } from "@/lib/utils";
 import type { JobWithCompany } from "@/lib/queries/jobs";
 import SaveButton from "./SaveButton";
 
@@ -68,6 +68,11 @@ export default function JobCard({ data: { job, company }, isSaved, isSignedIn }:
                   Remote
                 </Badge>
               )}
+              {isClosingSoon(job.expiresAt) && (
+                <Badge variant="outline" className="border-amber-500/40 bg-amber-500/10 text-xs text-amber-600">
+                  Closes soon
+                </Badge>
+              )}
             </div>
           </div>
         </div>
@@ -100,9 +105,13 @@ export default function JobCard({ data: { job, company }, isSaved, isSignedIn }:
         <div className="flex shrink-0 items-center gap-3">
           {hasSalary && (
             <span className="text-sm font-semibold text-foreground">
-              {job.salaryMin ? `$${Math.round(job.salaryMin / 1000)}k` : ""}
-              {job.salaryMin && job.salaryMax ? "–" : ""}
-              {job.salaryMax ? `$${Math.round(job.salaryMax / 1000)}k` : ""}
+              {(() => {
+                const sym = getCurrencySymbol(job.currency);
+                const fmt = (n: number) => `${sym}${Math.round(n / 1000)}k`;
+                if (job.salaryMin && job.salaryMax) return `${fmt(job.salaryMin)}–${fmt(job.salaryMax)}`;
+                if (job.salaryMin) return `${fmt(job.salaryMin)}+`;
+                return `up to ${fmt(job.salaryMax!)}`;
+              })()}
             </span>
           )}
           {job.postedAt && (

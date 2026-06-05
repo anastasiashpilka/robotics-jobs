@@ -60,16 +60,21 @@ export async function createApplication(
 export async function updateApplication(
   id: string,
   userId: string,
-  data: { status?: ApplicationStatus; notes?: string; followUpDate?: Date | null }
+  data: { status?: ApplicationStatus; notes?: string; followUpDate?: Date | null; note?: string }
 ): Promise<JobApplication | null> {
+  const { note, ...updateData } = data;
   const [row] = await db
     .update(jobApplications)
-    .set({ ...data, updatedAt: new Date() })
+    .set({ ...updateData, updatedAt: new Date() })
     .where(and(eq(jobApplications.id, id), eq(jobApplications.userId, userId)))
     .returning();
   if (!row) return null;
   if (data.status) {
-    await db.insert(applicationEvents).values({ applicationId: id, status: data.status });
+    await db.insert(applicationEvents).values({
+      applicationId: id,
+      status: data.status,
+      note: note ?? null,
+    });
   }
   return row;
 }

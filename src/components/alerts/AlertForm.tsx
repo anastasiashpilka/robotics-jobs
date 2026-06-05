@@ -100,10 +100,10 @@ export default function AlertForm() {
 
   if (status === "success") {
     return (
-      <div className="flex flex-col items-center gap-4 rounded-xl border border-blue-200 bg-blue-50 px-8 py-12 text-center">
-        <CheckCircle className="h-10 w-10 text-blue-500" />
-        <h2 className="text-xl font-semibold text-blue-900">Check your inbox</h2>
-        <p className="text-blue-700">
+      <div className="flex flex-col items-center gap-4 rounded-xl border border-teal-200 bg-teal-50 px-8 py-12 text-center">
+        <CheckCircle className="h-10 w-10 text-teal-500" />
+        <h2 className="text-xl font-semibold text-teal-900">Check your inbox</h2>
+        <p className="text-teal-700">
           We sent a confirmation link to <strong>{email}</strong>. Click it to
           activate your alert.
         </p>
