@@ -6,7 +6,7 @@ import { eq } from "drizzle-orm";
 
 export async function POST(req: Request) {
   try {
-    const { name, email, password } = await req.json();
+    const { name, email, password, role } = await req.json();
 
     if (!email || !password) {
       return NextResponse.json({ error: "Email and password required" }, { status: 400 });
@@ -31,6 +31,7 @@ export async function POST(req: Request) {
       name: name?.trim() || email.split("@")[0],
       email,
       password: hashed,
+      role: role === "employer" ? "employer" : "jobseeker",
     });
 
     return NextResponse.json({ success: true }, { status: 201 });

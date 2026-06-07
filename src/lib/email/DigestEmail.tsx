@@ -27,9 +27,10 @@ interface Props {
   jobs: DigestJob[];
   frequency: string;
   unsubscribeUrl: string;
+  baseUrl: string;
 }
 
-export default function DigestEmail({ jobs, frequency, unsubscribeUrl }: Props) {
+export default function DigestEmail({ jobs, frequency, unsubscribeUrl, baseUrl }: Props) {
   return (
     <Html>
       <Head />
@@ -58,7 +59,7 @@ export default function DigestEmail({ jobs, frequency, unsubscribeUrl }: Props) 
                 </Column>
               </Row>
               <Button
-                href={`https://robojobs.dev/jobs/${job.slug}`}
+                href={`${baseUrl}/jobs/${job.slug}`}
                 style={applyBtn}
               >
                 View job

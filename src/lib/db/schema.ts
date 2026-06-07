@@ -62,8 +62,12 @@ export const jobs = pgTable(
     sourceUrl: text("source_url"),
     externalId: text("external_id"),
     applyUrl: text("apply_url").notNull(),
+    postedByUserId: text("posted_by_user_id").references(() => users.id, { onDelete: "set null" }),
     isActive: boolean("is_active").default(true),
     isFeatured: boolean("is_featured").default(false),
+    // "pending" | "approved" | "rejected" — only set for source="direct" submissions
+    reviewStatus: text("review_status"),
+    reviewNote: text("review_note"),
     postedAt: timestamp("posted_at").defaultNow(),
     expiresAt: timestamp("expires_at"),
     viewsCount: integer("views_count").default(0),
@@ -98,6 +102,8 @@ export const users = pgTable("user", {
   emailVerified: timestamp("emailVerified", { mode: "date" }),
   image: text("image"),
   password: text("password"), // null for OAuth-only accounts
+  role: text("role").$type<"jobseeker" | "employer">().default("jobseeker").notNull(),
+  createdAt: timestamp("created_at").defaultNow(),
 });
 
 export const accounts = pgTable(

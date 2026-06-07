@@ -7,10 +7,17 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Separator } from "@/components/ui/separator";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { cn } from "@/lib/utils";
 import { COMPANY_CATEGORIES } from "@/lib/types";
 
-export default function CompanyFilters() {
+const SORT_OPTIONS = [
+  { value: "positions", label: "Most open positions" },
+  { value: "alpha", label: "Alphabetical" },
+  { value: "recent", label: "Most recently active" },
+] as const;
+
+export default function CompanyFilters({ sort }: { sort?: string }) {
   const searchParams = useSearchParams();
   const router = useRouter();
   const [isPending, startTransition] = useTransition();
@@ -47,13 +54,24 @@ export default function CompanyFilters() {
     [searchParams, push]
   );
 
+  const setSort = useCallback(
+    (value: string) => {
+      const params = new URLSearchParams(searchParams.toString());
+      if (value === "positions") params.delete("sort");
+      else params.set("sort", value);
+      push(params);
+    },
+    [searchParams, push]
+  );
+
   const clearAll = useCallback(() => {
     startTransition(() => router.push("/companies"));
   }, [router]);
 
   const query = searchParams.get("query") ?? "";
   const categories = searchParams.getAll("category");
-  const hasFilters = query !== "" || categories.length > 0;
+  const activeSort = searchParams.get("sort") ?? sort ?? "positions";
+  const hasFilters = query !== "" || categories.length > 0 || (activeSort !== "positions");
 
   const [inputValue, setInputValue] = useState(query);
   const debounceRef = useRef<ReturnType<typeof setTimeout> | null>(null);
@@ -81,6 +99,26 @@ export default function CompanyFilters() {
             Clear all
           </button>
         )}
+      </div>
+
+      <Separator />
+
+      <div className="space-y-1.5">
+        <Label className="text-xs font-medium uppercase tracking-wide text-muted-foreground">
+          Sort by
+        </Label>
+        <Select value={activeSort} onValueChange={(v) => setSort(v ?? activeSort)}>
+          <SelectTrigger className="h-9 text-sm">
+            <SelectValue />
+          </SelectTrigger>
+          <SelectContent>
+            {SORT_OPTIONS.map((opt) => (
+              <SelectItem key={opt.value} value={opt.value}>
+                {opt.label}
+              </SelectItem>
+            ))}
+          </SelectContent>
+        </Select>
       </div>
 
       <Separator />

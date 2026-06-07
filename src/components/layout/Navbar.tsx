@@ -19,15 +19,18 @@ import {
   ChevronRight,
   BriefcaseBusiness,
   UserCircle,
+  PlusCircle,
+  LayoutDashboard,
 } from "lucide-react";
 import { clsx } from "clsx";
 
-const navLinks = [
+const candidateNavLinks = [
   { href: "/jobs", label: "Find Jobs", icon: Briefcase },
   { href: "/companies", label: "Companies", icon: Building2 },
-  { href: "/post-job", label: "Post a Job", icon: Briefcase },
   { href: "/alerts", label: "Job Alerts", icon: Bell },
 ];
+
+const ADMIN_EMAIL = process.env.NEXT_PUBLIC_ADMIN_EMAIL ?? "";
 
 function UserMenu({
   name,
@@ -38,6 +41,7 @@ function UserMenu({
   email?: string | null;
   image?: string | null;
 }) {
+  const isAdmin = !!email && !!ADMIN_EMAIL && email === ADMIN_EMAIL;
   const [open, setOpen] = useState(false);
   const ref = useRef<HTMLDivElement>(null);
 
@@ -63,33 +67,76 @@ function UserMenu({
       </button>
 
       {open && (
-        <div className="absolute right-0 top-10 z-50 w-52 rounded-xl border border-border bg-card shadow-lg">
+        <div className="absolute right-0 top-10 z-50 w-56 rounded-xl border border-border bg-card shadow-lg">
           <div className="px-3 py-2.5">
             {name && <p className="text-sm font-medium">{name}</p>}
             {email && <p className="truncate text-xs text-muted-foreground">{email}</p>}
           </div>
           <div className="h-px bg-border" />
-          <Link
-            href="/saved"
-            className="flex items-center gap-2 px-3 py-2.5 text-sm text-muted-foreground transition-colors hover:bg-muted hover:text-foreground"
-          >
-            <Bookmark className="h-4 w-4" />
-            Saved Jobs
-          </Link>
-          <Link
-            href="/dashboard"
-            className="flex items-center gap-2 px-3 py-2.5 text-sm text-muted-foreground transition-colors hover:bg-muted hover:text-foreground"
-          >
-            <BriefcaseBusiness className="h-4 w-4" />
-            My Applications
-          </Link>
-          <Link
-            href="/profile"
-            className="flex items-center gap-2 px-3 py-2.5 text-sm text-muted-foreground transition-colors hover:bg-muted hover:text-foreground"
-          >
-            <UserCircle className="h-4 w-4" />
-            My Profile
-          </Link>
+          {isAdmin ? (
+            <>
+              <Link
+                href="/admin"
+                className="flex items-center gap-2 px-3 py-2.5 text-sm text-muted-foreground transition-colors hover:bg-muted hover:text-foreground"
+              >
+                <BriefcaseBusiness className="h-4 w-4" />
+                Admin Panel
+              </Link>
+              <Link
+                href="/profile"
+                className="flex items-center gap-2 px-3 py-2.5 text-sm text-muted-foreground transition-colors hover:bg-muted hover:text-foreground"
+              >
+                <UserCircle className="h-4 w-4" />
+                My Profile
+              </Link>
+            </>
+          ) : (
+            <>
+              <div className="py-1">
+                <Link
+                  href="/saved"
+                  className="flex items-center gap-2 px-3 py-2.5 text-sm text-muted-foreground transition-colors hover:bg-muted hover:text-foreground"
+                >
+                  <Bookmark className="h-4 w-4" />
+                  Saved Jobs
+                </Link>
+                <Link
+                  href="/dashboard"
+                  className="flex items-center gap-2 px-3 py-2.5 text-sm text-muted-foreground transition-colors hover:bg-muted hover:text-foreground"
+                >
+                  <BriefcaseBusiness className="h-4 w-4" />
+                  My Applications
+                </Link>
+                <Link
+                  href="/profile"
+                  className="flex items-center gap-2 px-3 py-2.5 text-sm text-muted-foreground transition-colors hover:bg-muted hover:text-foreground"
+                >
+                  <UserCircle className="h-4 w-4" />
+                  My Profile
+                </Link>
+              </div>
+              <div className="h-px bg-border" />
+              <div className="py-1">
+                <p className="px-3 pb-1 pt-2 text-[10px] font-semibold uppercase tracking-wider text-muted-foreground/50">
+                  Employer
+                </p>
+                <Link
+                  href="/employer"
+                  className="flex items-center gap-2 px-3 py-2.5 text-sm text-muted-foreground transition-colors hover:bg-muted hover:text-foreground"
+                >
+                  <LayoutDashboard className="h-4 w-4" />
+                  My Listings
+                </Link>
+                <Link
+                  href="/post-job"
+                  className="flex items-center gap-2 px-3 py-2.5 text-sm text-muted-foreground transition-colors hover:bg-muted hover:text-foreground"
+                >
+                  <PlusCircle className="h-4 w-4" />
+                  Post a Job
+                </Link>
+              </div>
+            </>
+          )}
           <div className="h-px bg-border" />
           <button
             onClick={() => signOut({ callbackUrl: "/" })}
@@ -125,7 +172,7 @@ export default function Navbar() {
 
         {/* Desktop nav */}
         <nav className="hidden items-center gap-6 md:flex">
-          {navLinks.map((link) => (
+          {candidateNavLinks.map((link) => (
             <Link
               key={link.href}
               href={link.href}
@@ -137,6 +184,16 @@ export default function Navbar() {
               {link.label}
             </Link>
           ))}
+          <span className="h-4 w-px bg-border/60" />
+          <Link
+            href="/post-job"
+            className={clsx(
+              "text-sm font-medium transition-colors hover:text-primary",
+              pathname.startsWith("/post-job") ? "text-primary" : "text-muted-foreground"
+            )}
+          >
+            For Employers
+          </Link>
         </nav>
 
         {/* Desktop CTAs */}
@@ -156,7 +213,7 @@ export default function Navbar() {
                 >
                   Sign In
                 </Link>
-                <Button size="sm" render={<Link href="/sign-up" />}>
+                <Button size="sm" render={<Link href="/sign-up" />} nativeButton={false}>
                   Get Started
                 </Button>
               </>
@@ -174,7 +231,7 @@ export default function Navbar() {
           </button>
 
           <SheetContent side="right" className="w-[min(320px,85vw)] gap-0 p-0" showCloseButton={false}>
-            {/* Sheet header — branding + close */}
+            {/* Sheet header */}
             <div className="flex h-16 shrink-0 items-center justify-between border-b border-border/60 px-5">
               <Link href="/" onClick={() => setOpen(false)} className="flex items-center gap-2">
                 <Bot className="h-5 w-5 text-primary" />
@@ -195,7 +252,7 @@ export default function Navbar() {
 
             {/* Nav links */}
             <nav className="flex flex-col gap-0.5 p-3">
-              {navLinks.map((link) => {
+              {candidateNavLinks.map((link) => {
                 const Icon = link.icon;
                 const active = pathname.startsWith(link.href);
                 return (
@@ -218,6 +275,28 @@ export default function Navbar() {
                   </Link>
                 );
               })}
+              <div className="my-1.5 h-px bg-border/60" />
+              {(() => {
+                const active = pathname.startsWith("/post-job");
+                return (
+                  <Link
+                    href="/post-job"
+                    onClick={() => setOpen(false)}
+                    className={clsx(
+                      "group flex min-h-[52px] items-center justify-between rounded-xl px-4 text-sm font-medium transition-colors",
+                      active
+                        ? "bg-primary/10 text-primary"
+                        : "text-muted-foreground hover:bg-muted hover:text-foreground"
+                    )}
+                  >
+                    <div className="flex items-center gap-3">
+                      <PlusCircle className={clsx("h-4 w-4 shrink-0", active ? "text-primary" : "text-muted-foreground group-hover:text-foreground")} />
+                      For Employers
+                    </div>
+                    <ChevronRight className={clsx("h-3.5 w-3.5 shrink-0 opacity-0 transition-opacity", active ? "opacity-60" : "group-hover:opacity-40")} />
+                  </Link>
+                );
+              })()}
             </nav>
 
             {/* Auth section — pinned to bottom */}
@@ -233,30 +312,74 @@ export default function Navbar() {
                         {session.user?.email}
                       </p>
                     </div>
-                    <Link
-                      href="/saved"
-                      onClick={() => setOpen(false)}
-                      className="flex min-h-[44px] items-center gap-2.5 rounded-lg px-3 text-sm font-medium text-muted-foreground transition-colors hover:bg-muted hover:text-foreground"
-                    >
-                      <Bookmark className="h-4 w-4 shrink-0" />
-                      Saved Jobs
-                    </Link>
-                    <Link
-                      href="/dashboard"
-                      onClick={() => setOpen(false)}
-                      className="flex min-h-[44px] items-center gap-2.5 rounded-lg px-3 text-sm font-medium text-muted-foreground transition-colors hover:bg-muted hover:text-foreground"
-                    >
-                      <BriefcaseBusiness className="h-4 w-4 shrink-0" />
-                      My Applications
-                    </Link>
-                    <Link
-                      href="/profile"
-                      onClick={() => setOpen(false)}
-                      className="flex min-h-[44px] items-center gap-2.5 rounded-lg px-3 text-sm font-medium text-muted-foreground transition-colors hover:bg-muted hover:text-foreground"
-                    >
-                      <UserCircle className="h-4 w-4 shrink-0" />
-                      My Profile
-                    </Link>
+                    {session.user?.email === ADMIN_EMAIL ? (
+                      <>
+                        <Link
+                          href="/admin"
+                          onClick={() => setOpen(false)}
+                          className="flex min-h-[44px] items-center gap-2.5 rounded-lg px-3 text-sm font-medium text-muted-foreground transition-colors hover:bg-muted hover:text-foreground"
+                        >
+                          <BriefcaseBusiness className="h-4 w-4 shrink-0" />
+                          Admin Panel
+                        </Link>
+                        <Link
+                          href="/profile"
+                          onClick={() => setOpen(false)}
+                          className="flex min-h-[44px] items-center gap-2.5 rounded-lg px-3 text-sm font-medium text-muted-foreground transition-colors hover:bg-muted hover:text-foreground"
+                        >
+                          <UserCircle className="h-4 w-4 shrink-0" />
+                          My Profile
+                        </Link>
+                      </>
+                    ) : (
+                      <>
+                        <Link
+                          href="/saved"
+                          onClick={() => setOpen(false)}
+                          className="flex min-h-[44px] items-center gap-2.5 rounded-lg px-3 text-sm font-medium text-muted-foreground transition-colors hover:bg-muted hover:text-foreground"
+                        >
+                          <Bookmark className="h-4 w-4 shrink-0" />
+                          Saved Jobs
+                        </Link>
+                        <Link
+                          href="/dashboard"
+                          onClick={() => setOpen(false)}
+                          className="flex min-h-[44px] items-center gap-2.5 rounded-lg px-3 text-sm font-medium text-muted-foreground transition-colors hover:bg-muted hover:text-foreground"
+                        >
+                          <BriefcaseBusiness className="h-4 w-4 shrink-0" />
+                          My Applications
+                        </Link>
+                        <Link
+                          href="/profile"
+                          onClick={() => setOpen(false)}
+                          className="flex min-h-[44px] items-center gap-2.5 rounded-lg px-3 text-sm font-medium text-muted-foreground transition-colors hover:bg-muted hover:text-foreground"
+                        >
+                          <UserCircle className="h-4 w-4 shrink-0" />
+                          My Profile
+                        </Link>
+                        <div className="my-1 mx-1 h-px bg-border/60" />
+                        <p className="px-3 pb-0.5 pt-1 text-[10px] font-semibold uppercase tracking-wider text-muted-foreground/50">
+                          Employer
+                        </p>
+                        <Link
+                          href="/employer"
+                          onClick={() => setOpen(false)}
+                          className="flex min-h-[44px] items-center gap-2.5 rounded-lg px-3 text-sm font-medium text-muted-foreground transition-colors hover:bg-muted hover:text-foreground"
+                        >
+                          <LayoutDashboard className="h-4 w-4 shrink-0" />
+                          My Listings
+                        </Link>
+                        <Link
+                          href="/post-job"
+                          onClick={() => setOpen(false)}
+                          className="flex min-h-[44px] items-center gap-2.5 rounded-lg px-3 text-sm font-medium text-muted-foreground transition-colors hover:bg-muted hover:text-foreground"
+                        >
+                          <PlusCircle className="h-4 w-4 shrink-0" />
+                          Post a Job
+                        </Link>
+                      </>
+                    )}
+                    <div className="my-1 h-px bg-border/60" />
                     <button
                       onClick={() => {
                         setOpen(false);
@@ -277,7 +400,7 @@ export default function Navbar() {
                     >
                       Sign In
                     </Link>
-                    <Button render={<Link href="/sign-up" onClick={() => setOpen(false)} />}>
+                    <Button render={<Link href="/sign-up" onClick={() => setOpen(false)} />} nativeButton={false}>
                       Get Started
                     </Button>
                   </div>

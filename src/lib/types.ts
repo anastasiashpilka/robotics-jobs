@@ -103,6 +103,24 @@ export const COMPANY_CATEGORIES: {
   { value: "defense", label: "Defense & Security" },
 ];
 
+export const APPLICATION_STATUSES = ["applied", "interviewing", "offer", "rejected", "withdrawn"] as const;
+export type ApplicationStatus = typeof APPLICATION_STATUSES[number];
+
+export type ApplicationWithJob = {
+  application: {
+    id: string;
+    userId: string;
+    jobId: string;
+    status: string;
+    notes: string | null;
+    followUpDate: Date | null;
+    appliedAt: Date | null;
+    updatedAt: Date | null;
+  };
+  job: { id: string; slug: string; title: string; location: string | null; isRemote: boolean | null };
+  company: { id: string; name: string; slug: string; logoUrl: string | null } | null;
+};
+
 export const CURRENCY_SYMBOLS: Record<string, string> = {
   USD: "$",
   EUR: "€",

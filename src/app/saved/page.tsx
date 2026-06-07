@@ -1,12 +1,10 @@
 import type { Metadata } from "next";
-import { Suspense } from "react";
 import { redirect } from "next/navigation";
 import Link from "next/link";
 import { Bookmark } from "lucide-react";
 import { auth } from "@/auth";
 import { getSavedJobs } from "@/lib/queries/saved-jobs";
 import JobCard from "@/components/jobs/JobCard";
-import SimilarJobsRow from "@/components/jobs/SimilarJobsRow";
 
 export const metadata: Metadata = {
   title: "Saved Jobs — RoboJobs",
@@ -47,12 +45,7 @@ export default async function SavedJobsPage() {
       ) : (
         <div className="flex flex-col gap-4">
           {savedJobs.map((data) => (
-            <div key={data.job.id}>
-              <JobCard data={data} isSaved={true} isSignedIn={true} />
-              <Suspense fallback={null}>
-                <SimilarJobsRow jobId={data.job.id} tags={data.job.tags ?? []} />
-              </Suspense>
-            </div>
+            <JobCard key={data.job.id} data={data} isSaved={true} isSignedIn={true} />
           ))}
         </div>
       )}

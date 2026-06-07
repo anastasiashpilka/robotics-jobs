@@ -28,8 +28,10 @@ export default function JobCard({ data: { job, company }, isSaved, isSignedIn }:
     <Link
       href={`/jobs/${job.slug}`}
       className={cn(
-        "group relative block rounded-xl border border-border bg-card p-5 transition-all duration-200 hover:-translate-y-1 hover:border-border/80 hover:shadow-lg hover:shadow-black/20",
-        job.isFeatured && "border-primary/25 shadow-sm shadow-primary/15"
+        "group relative block rounded-xl border border-border bg-card p-5 transition-all duration-200 hover:-translate-y-1",
+        job.isFeatured
+          ? "border-primary/25 shadow-sm shadow-primary/15 hover:border-primary/40 hover:shadow-lg hover:shadow-primary/25"
+          : "hover:border-border/80 hover:shadow-lg hover:shadow-black/10"
       )}
     >
       {/* Featured accent bar */}

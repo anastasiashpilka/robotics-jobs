@@ -1,6 +1,5 @@
 import { notFound } from "next/navigation";
 import type { Metadata } from "next";
-import Image from "next/image";
 import Link from "next/link";
 import {
   MapPin,
@@ -16,8 +15,10 @@ import { db } from "@/lib/db";
 import { companies } from "@/lib/db/schema";
 import { getCompanyBySlug } from "@/lib/queries/companies";
 import { getJobsByCompany } from "@/lib/queries/jobs";
+import { CompanyLogo } from "@/components/ui/company-logo";
 import { Badge } from "@/components/ui/badge";
 import CompanyJobFilters from "@/components/companies/CompanyJobFilters";
+import FollowCompanyButton from "@/components/companies/FollowCompanyButton";
 import { COMPANY_CATEGORIES } from "@/lib/types";
 
 export const revalidate = 3600;
@@ -80,35 +81,33 @@ export default async function CompanyDetailPage({
             <div className="p-6 sm:p-8">
               <div className="flex items-start gap-4">
                 <div className="flex h-16 w-16 shrink-0 items-center justify-center overflow-hidden rounded-xl border border-border bg-muted">
-                  {company.logoUrl ? (
-                    <Image
-                      src={company.logoUrl}
-                      alt={company.name}
-                      width={64}
-                      height={64}
-                      className="object-contain"
-                    />
-                  ) : (
-                    <span className="text-2xl font-bold text-muted-foreground">
-                      {company.name[0]}
-                    </span>
-                  )}
+                  <CompanyLogo
+                    name={company.name}
+                    logoUrl={company.logoUrl}
+                    website={company.website}
+                    size={64}
+                  />
                 </div>
                 <div className="min-w-0 flex-1">
-                  <h1 className="text-2xl font-bold tracking-tight text-foreground sm:text-3xl">
-                    {company.name}
-                  </h1>
-                  {company.website && (
-                    <a
-                      href={company.website}
-                      target="_blank"
-                      rel="noopener noreferrer"
-                      className="mt-1 inline-flex items-center gap-1 text-sm text-teal-600 hover:text-teal-700"
-                    >
-                      {company.website.replace(/^https?:\/\//, "")}
-                      <ExternalLink className="h-3 w-3" />
-                    </a>
-                  )}
+                  <div className="flex flex-wrap items-start justify-between gap-3">
+                    <div>
+                      <h1 className="text-2xl font-bold tracking-tight text-foreground sm:text-3xl">
+                        {company.name}
+                      </h1>
+                      {company.website && (
+                        <a
+                          href={company.website}
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          className="mt-1 inline-flex items-center gap-1 text-sm text-teal-600 hover:text-teal-700"
+                        >
+                          {company.website.replace(/^https?:\/\//, "")}
+                          <ExternalLink className="h-3 w-3" />
+                        </a>
+                      )}
+                    </div>
+                    <FollowCompanyButton companyId={company.id} />
+                  </div>
                 </div>
               </div>
 

@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import { useSearchParams } from "next/navigation";
+import { useRouter, useSearchParams } from "next/navigation";
 import { Bell, CheckCircle, AlertCircle, Loader2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -9,20 +9,35 @@ import { Label } from "@/components/ui/label";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Badge } from "@/components/ui/badge";
 import { POPULAR_TAGS, EXPERIENCE_LEVELS } from "@/lib/types";
+import { updateAlert } from "@/app/alerts/actions";
+import type { JobAlert } from "@/lib/db/schema";
 
 type Status = "idle" | "loading" | "success" | "error";
 
-export default function AlertForm() {
+type AlertFilters = {
+  query?: string;
+  remote?: boolean;
+  experienceLevel?: string[];
+  tags?: string[];
+};
+
+export default function AlertForm({ initialAlert }: { initialAlert?: JobAlert }) {
   const searchParams = useSearchParams();
+  const router = useRouter();
   const verified = searchParams.get("verified");
-  const error = searchParams.get("error");
+  const urlError = searchParams.get("error");
+
+  const isEditing = !!initialAlert;
+  const initialFilters: AlertFilters = initialAlert
+    ? (JSON.parse(initialAlert.filters ?? "{}") as AlertFilters)
+    : {};
 
   const [email, setEmail] = useState("");
-  const [query, setQuery] = useState("");
-  const [remote, setRemote] = useState(false);
-  const [frequency, setFrequency] = useState<"daily" | "weekly">("weekly");
-  const [selectedExperience, setSelectedExperience] = useState<string[]>([]);
-  const [selectedTags, setSelectedTags] = useState<string[]>([]);
+  const [query, setQuery] = useState(initialFilters.query ?? "");
+  const [remote, setRemote] = useState(initialFilters.remote ?? false);
+  const [frequency, setFrequency] = useState<"daily" | "weekly">((initialAlert?.frequency as "daily" | "weekly") ?? "weekly");
+  const [selectedExperience, setSelectedExperience] = useState<string[]>(initialFilters.experienceLevel ?? []);
+  const [selectedTags, setSelectedTags] = useState<string[]>(initialFilters.tags ?? []);
   const [status, setStatus] = useState<Status>("idle");
   const [serverError, setServerError] = useState("");
 
@@ -42,6 +57,26 @@ export default function AlertForm() {
     e.preventDefault();
     setStatus("loading");
     setServerError("");
+
+    if (isEditing) {
+      const result = await updateAlert(initialAlert.id, {
+        frequency,
+        filters: {
+          query: query || undefined,
+          remote: remote || undefined,
+          experienceLevel: selectedExperience.length ? selectedExperience : undefined,
+          tags: selectedTags.length ? selectedTags : undefined,
+        },
+      });
+
+      if (result.error) {
+        setServerError(result.error);
+        setStatus("error");
+      } else {
+        setStatus("success");
+      }
+      return;
+    }
 
     try {
       const res = await fetch("/api/alerts", {
@@ -86,7 +121,7 @@ export default function AlertForm() {
     );
   }
 
-  if (error === "invalid") {
+  if (urlError === "invalid") {
     return (
       <div className="flex flex-col items-center gap-4 rounded-xl border border-red-200 bg-red-50 px-8 py-12 text-center">
         <AlertCircle className="h-10 w-10 text-red-500" />
@@ -99,6 +134,22 @@ export default function AlertForm() {
   }
 
   if (status === "success") {
+    if (isEditing) {
+      return (
+        <div className="flex flex-col items-center gap-4 rounded-xl border border-teal-200 bg-teal-50 px-8 py-12 text-center">
+          <CheckCircle className="h-10 w-10 text-teal-500" />
+          <h2 className="text-xl font-semibold text-teal-900">Alert updated!</h2>
+          <p className="text-teal-700">Your alert preferences have been saved.</p>
+          <button
+            type="button"
+            onClick={() => router.push("/alerts")}
+            className="mt-2 text-sm font-medium text-teal-800 underline underline-offset-2 hover:text-teal-600"
+          >
+            ← Back to alerts
+          </button>
+        </div>
+      );
+    }
     return (
       <div className="flex flex-col items-center gap-4 rounded-xl border border-teal-200 bg-teal-50 px-8 py-12 text-center">
         <CheckCircle className="h-10 w-10 text-teal-500" />
@@ -113,18 +164,26 @@ export default function AlertForm() {
 
   return (
     <form onSubmit={handleSubmit} className="space-y-8">
-      {/* Email */}
-      <div className="space-y-2">
-        <Label htmlFor="email">Email address</Label>
-        <Input
-          id="email"
-          type="email"
-          required
-          placeholder="you@example.com"
-          value={email}
-          onChange={(e) => setEmail(e.target.value)}
-        />
-      </div>
+      {/* Email — hidden in edit mode (can't change the email of an existing alert) */}
+      {!isEditing && (
+        <div className="space-y-2">
+          <Label htmlFor="email">Email address</Label>
+          <Input
+            id="email"
+            type="email"
+            required
+            placeholder="you@example.com"
+            value={email}
+            onChange={(e) => setEmail(e.target.value)}
+          />
+        </div>
+      )}
+
+      {isEditing && (
+        <p className="text-sm text-muted-foreground">
+          Editing alert for <span className="font-medium text-foreground">{initialAlert.email}</span>
+        </p>
+      )}
 
       {/* Keywords */}
       <div className="space-y-2">
@@ -220,18 +279,29 @@ export default function AlertForm() {
         <p className="text-sm text-destructive">{serverError}</p>
       )}
 
-      <Button
-        type="submit"
-        disabled={status === "loading"}
-        className="w-full sm:w-auto"
-      >
-        {status === "loading" ? (
-          <Loader2 className="mr-2 h-4 w-4 animate-spin" />
-        ) : (
-          <Bell className="mr-2 h-4 w-4" />
+      <div className="flex items-center gap-3">
+        <Button
+          type="submit"
+          disabled={status === "loading"}
+          className="w-full sm:w-auto"
+        >
+          {status === "loading" ? (
+            <Loader2 className="mr-2 h-4 w-4 animate-spin" />
+          ) : (
+            <Bell className="mr-2 h-4 w-4" />
+          )}
+          {isEditing ? "Save changes" : "Create alert"}
+        </Button>
+        {isEditing && (
+          <button
+            type="button"
+            onClick={() => router.push("/alerts")}
+            className="text-sm text-muted-foreground hover:text-foreground"
+          >
+            Cancel
+          </button>
         )}
-        Create alert
-      </Button>
+      </div>
     </form>
   );
 }

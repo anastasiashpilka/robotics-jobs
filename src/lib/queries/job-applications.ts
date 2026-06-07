@@ -2,15 +2,9 @@ import { db } from "@/lib/db";
 import { jobApplications, applicationEvents, jobs, companies } from "@/lib/db/schema";
 import { eq, and, desc, asc } from "drizzle-orm";
 import type { JobApplication, ApplicationEvent } from "@/lib/db/schema";
-
-export const APPLICATION_STATUSES = ["applied", "interviewing", "offer", "rejected", "withdrawn"] as const;
-export type ApplicationStatus = typeof APPLICATION_STATUSES[number];
-
-export type ApplicationWithJob = {
-  application: JobApplication;
-  job: { id: string; slug: string; title: string; location: string | null; isRemote: boolean | null };
-  company: { id: string; name: string; slug: string; logoUrl: string | null } | null;
-};
+import type { ApplicationStatus, ApplicationWithJob } from "@/lib/types";
+export type { ApplicationStatus, ApplicationWithJob } from "@/lib/types";
+export { APPLICATION_STATUSES } from "@/lib/types";
 
 export async function getUserApplications(userId: string): Promise<ApplicationWithJob[]> {
   return db

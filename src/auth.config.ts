@@ -16,7 +16,8 @@ export const authConfig = {
       const isProtected =
         pathname.startsWith("/admin") ||
         pathname.startsWith("/post-job") ||
-        pathname.startsWith("/saved");
+        pathname.startsWith("/saved") ||
+        pathname.startsWith("/employer");
       if (isProtected && !isLoggedIn) return false;
       return true;
     },

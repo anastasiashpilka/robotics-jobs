@@ -14,6 +14,9 @@ import {
   Users,
   Building2,
   Globe,
+  Eye,
+  Sparkles,
+  Lock,
 } from "lucide-react";
 import { db } from "@/lib/db";
 import { jobs } from "@/lib/db/schema";
@@ -27,8 +30,12 @@ import { auth } from "@/auth";
 import ViewTracker from "./ViewTracker";
 import StickyApply from "./StickyApply";
 import JobPrep from "@/components/jobs/JobPrep";
+import TrackApplicationButton from "@/components/jobs/TrackApplicationButton";
+import SaveButton from "@/components/jobs/SaveButton";
+import { getApplication } from "@/lib/queries/job-applications";
+import { getSavedJobIds } from "@/lib/queries/saved-jobs";
 
-export const dynamic = "force-dynamic";
+export const revalidate = 3600;
 
 export async function generateStaticParams() {
   const slugs = await db
@@ -72,13 +79,45 @@ const schemaEmploymentType: Record<string, string> = {
   internship: "INTERN",
 };
 
+function stripClippingStyles(html: string): string {
+  // Remove inline CSS properties that clip or hide content (from ATS-provided HTML)
+  return html
+    .replace(/<style\b[^>]*>[\s\S]*?<\/style>/gi, "")
+    .replace(/<script\b[^>]*>[\s\S]*?<\/script>/gi, "")
+    .replace(/style\s*=\s*"([^"]*)"/gi, (_match, styles: string) => {
+      const CLIPPING_PROPS = ["overflow", "max-height", "max-inline-size", "height", "display", "visibility", "clip"];
+      const cleaned = styles
+        .split(";")
+        .filter((rule) => {
+          const prop = rule.split(":")[0].trim().toLowerCase();
+          return prop && !CLIPPING_PROPS.some((p) => prop === p || prop.startsWith(`${p}-`));
+        })
+        .join(";")
+        .trim();
+      return cleaned ? `style="${cleaned}"` : "";
+    })
+    .replace(/style\s*=\s*'([^']*)'/gi, (_match, styles: string) => {
+      const CLIPPING_PROPS = ["overflow", "max-height", "max-inline-size", "height", "display", "visibility", "clip"];
+      const cleaned = styles
+        .split(";")
+        .filter((rule) => {
+          const prop = rule.split(":")[0].trim().toLowerCase();
+          return prop && !CLIPPING_PROPS.some((p) => prop === p || prop.startsWith(`${p}-`));
+        })
+        .join(";")
+        .trim();
+      return cleaned ? `style='${cleaned}'` : "";
+    });
+}
+
 function normalizeDescription(desc: string): string {
+  const sanitized = stripClippingStyles(desc);
   // Greenhouse/Lever/Ashby return real HTML — detect by presence of block-level tags
-  if (/<(p|ul|ol|li|h[1-6]|div|br)\b/i.test(desc)) {
-    return desc;
+  if (/<(p|ul|ol|li|h[1-6]|div|br)\b/i.test(sanitized)) {
+    return sanitized;
   }
   // Plain text (Adzuna, JSearch): escape HTML chars then wrap in paragraphs
-  const escaped = desc
+  const escaped = sanitized
     .replace(/&/g, "&amp;")
     .replace(/</g, "&lt;")
     .replace(/>/g, "&gt;");
@@ -125,7 +164,13 @@ export default async function JobDetailPage({
     getSalaryBenchmark(job.tags ?? [], job.experienceLevel),
   ]);
 
-  const profile = session?.user?.id ? await getUserProfile(session.user.id) : null;
+  const [profile, existingApplication, savedJobIds] = await Promise.all([
+    session?.user?.id ? getUserProfile(session.user.id) : Promise.resolve(null),
+    session?.user?.id ? getApplication(session.user.id, job.id) : Promise.resolve(null),
+    session?.user?.id ? getSavedJobIds(session.user.id) : Promise.resolve([]),
+  ]);
+  const initialSaved = savedJobIds.includes(job.id);
+
   const userSkills = profile?.skills ?? [];
   const jobTags = job.tags ?? [];
   const matchedSkills = userSkills.filter((s) => jobTags.includes(s));
@@ -276,16 +321,19 @@ export default async function JobDetailPage({
                 </div>
 
                 {/* Primary apply CTA */}
-                <div className="mt-7">
-                  <a
-                    href={job.applyUrl}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    className="inline-flex items-center gap-2 rounded-xl bg-primary px-7 py-3 text-sm font-semibold text-primary-foreground shadow-sm transition-colors hover:bg-primary/90 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
-                  >
-                    Apply for this position
-                    <ExternalLink className="h-4 w-4" />
-                  </a>
+                <div className="mt-7 flex flex-wrap items-center gap-3">
+                  <ApplyButton applyUrl={job.applyUrl} />
+                  {session?.user?.id && (
+                    <TrackApplicationButton
+                      jobId={job.id}
+                      existingApplicationId={existingApplication?.id ?? null}
+                    />
+                  )}
+                  <SaveButton
+                    jobId={job.id}
+                    initialSaved={initialSaved}
+                    isSignedIn={!!session?.user?.id}
+                  />
                 </div>
               </div>
             </div>
@@ -329,17 +377,27 @@ export default async function JobDetailPage({
                   dangerouslySetInnerHTML={{ __html: normalizeDescription(job.description) }}
                 />
                 {job.source && job.source !== "direct" && job.sourceUrl && (
-                  <div className="mt-5 flex items-center gap-1.5 border-t border-border pt-4 text-xs text-muted-foreground">
-                    <span>Originally listed on</span>
-                    <a
-                      href={job.sourceUrl}
-                      target="_blank"
-                      rel="noopener noreferrer"
-                      className="inline-flex items-center gap-0.5 font-medium text-foreground hover:underline"
-                    >
-                      {SOURCE_LABELS[job.source] ?? job.source}
-                      <ExternalLink className="h-3 w-3" />
-                    </a>
+                  <div className="mt-6 border-t border-border pt-5">
+                    <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+                      <p className="text-xs text-muted-foreground">
+                        Originally posted on{" "}
+                        <span className="font-medium text-foreground">
+                          {SOURCE_LABELS[job.source] ?? job.source}
+                        </span>
+                        {["adzuna", "jsearch"].includes(job.source) && (
+                          <> — description may be abbreviated</>
+                        )}
+                      </p>
+                      <a
+                        href={job.sourceUrl}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="inline-flex shrink-0 items-center gap-1.5 rounded-lg border border-border bg-muted px-4 py-2 text-sm font-medium text-foreground transition-colors hover:bg-muted/80 hover:text-primary"
+                      >
+                        View full listing
+                        <ExternalLink className="h-3.5 w-3.5" />
+                      </a>
+                    </div>
                   </div>
                 )}
               </div>
@@ -356,23 +414,15 @@ export default async function JobDetailPage({
               <p className="mb-3 text-sm font-medium text-foreground">
                 Ready to apply?
               </p>
-              <a
-                href={job.applyUrl}
-                target="_blank"
-                rel="noopener noreferrer"
-                className="inline-flex w-full items-center justify-center gap-2 rounded-xl bg-primary px-6 py-3 text-sm font-semibold text-primary-foreground transition-colors hover:bg-primary/90"
-              >
-                Apply for this position
-                <ExternalLink className="h-4 w-4" />
-              </a>
+              <ApplyButton applyUrl={job.applyUrl} fullWidth />
             </div>
           </div>
 
           {/* ── Sidebar ──────────────────────────────────── */}
           <div className="lg:col-span-4">
             <div className="sticky top-24 space-y-5">
-              {/* Job fit & prep — only for signed-in users */}
-              {session?.user?.id && (
+              {/* Job fit & prep */}
+              {session?.user?.id ? (
                 <JobPrep
                   jobId={job.id}
                   jobTitle={job.title}
@@ -383,6 +433,44 @@ export default async function JobDetailPage({
                   salaryBenchmark={salaryBenchmark}
                   currency={job.currency ?? "USD"}
                 />
+              ) : (
+                <div className="rounded-2xl border border-primary/20 bg-gradient-to-br from-primary/5 to-background p-5">
+                  <div className="mb-3 flex items-center gap-2">
+                    <Sparkles className="h-4 w-4 text-primary" />
+                    <h3 className="text-sm font-semibold">Your job fit</h3>
+                  </div>
+                  {/* Blurred score ring teaser */}
+                  <div className="pointer-events-none mb-4 select-none blur-sm">
+                    <div className="flex items-center gap-4">
+                      <div className="relative flex h-14 w-14 shrink-0 items-center justify-center">
+                        <svg className="absolute inset-0 -rotate-90" viewBox="0 0 48 48">
+                          <circle cx="24" cy="24" r="20" fill="none" stroke="currentColor" strokeWidth="4" className="text-muted/30" />
+                          <circle cx="24" cy="24" r="20" fill="none" strokeWidth="4" strokeLinecap="round" strokeDasharray="75 125" className="stroke-green-500" />
+                        </svg>
+                        <span className="text-sm font-bold text-green-600">78%</span>
+                      </div>
+                      <div>
+                        <p className="text-sm font-semibold text-foreground">Strong match</p>
+                        <p className="text-xs text-muted-foreground">4 of 6 required skills</p>
+                      </div>
+                    </div>
+                    <div className="mt-3 flex flex-wrap gap-1">
+                      {(job.tags ?? []).slice(0, 3).map((s) => (
+                        <span key={s} className="rounded-full bg-green-100 px-2 py-0.5 text-[11px] font-medium text-green-700">{s}</span>
+                      ))}
+                    </div>
+                  </div>
+                  <div className="flex items-start gap-2 rounded-xl border border-border bg-card/80 px-3 py-2.5 text-xs text-muted-foreground">
+                    <Lock className="mt-0.5 h-3.5 w-3.5 shrink-0 text-primary" />
+                    <span>Sign in to see your skill match score, salary benchmark, and generate a tailored cover letter.</span>
+                  </div>
+                  <Link
+                    href="/sign-up"
+                    className="mt-3 flex w-full items-center justify-center gap-1.5 rounded-xl bg-primary px-4 py-2.5 text-sm font-semibold text-primary-foreground transition-colors hover:bg-primary/90"
+                  >
+                    Get started — it&apos;s free
+                  </Link>
+                </div>
               )}
 
               {/* Company card */}
@@ -432,8 +520,9 @@ export default async function JobDetailPage({
 
               {/* Views */}
               {(job.viewsCount ?? 0) > 10 && (
-                <div className="rounded-xl border border-border bg-card px-4 py-3 text-sm text-muted-foreground">
-                  👁 {job.viewsCount?.toLocaleString()} views
+                <div className="flex items-center gap-1.5 rounded-xl border border-border bg-card px-4 py-3 text-sm text-muted-foreground">
+                  <Eye className="h-3.5 w-3.5 shrink-0" />
+                  {job.viewsCount?.toLocaleString()} views
                 </div>
               )}
 
@@ -518,5 +607,19 @@ function MetaPill({
       {icon}
       {children}
     </span>
+  );
+}
+
+function ApplyButton({ applyUrl, fullWidth }: { applyUrl: string; fullWidth?: boolean }) {
+  return (
+    <a
+      href={applyUrl}
+      target="_blank"
+      rel="noopener noreferrer"
+      className={`inline-flex items-center justify-center gap-2 rounded-xl bg-primary px-7 py-3 text-sm font-semibold text-primary-foreground shadow-sm transition-colors hover:bg-primary/90 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary${fullWidth ? " w-full" : ""}`}
+    >
+      Apply for this position
+      <ExternalLink className="h-4 w-4" />
+    </a>
   );
 }

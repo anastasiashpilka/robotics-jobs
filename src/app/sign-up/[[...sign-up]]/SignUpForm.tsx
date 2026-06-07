@@ -2,9 +2,9 @@
 
 import { useState } from "react";
 import { signIn } from "next-auth/react";
-import { useRouter } from "next/navigation";
 import Link from "next/link";
 import { Button } from "@/components/ui/button";
+import { autoLoginAfterRegister } from "@/app/actions";
 
 function GoogleIcon() {
   return (
@@ -18,7 +18,6 @@ function GoogleIcon() {
 }
 
 export default function SignUpForm() {
-  const router = useRouter();
   const [name, setName] = useState("");
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
@@ -43,21 +42,13 @@ export default function SignUpForm() {
       return;
     }
 
-    // Auto sign-in after registration
-    const result = await signIn("credentials", {
-      email,
-      password,
-      redirect: false,
-    });
-
-    setLoading(false);
+    // Auto sign-in via server action — cookie is set server-side before redirect
+    const result = await autoLoginAfterRegister(email, password);
     if (result?.error) {
-      setError("Account created — please sign in.");
-      router.push("/sign-in");
-    } else {
-      router.push("/");
-      router.refresh();
+      setError(result.error);
+      setLoading(false);
     }
+    // On success the server action throws NEXT_REDIRECT — Next.js navigates automatically
   }
 
   return (
@@ -74,7 +65,7 @@ export default function SignUpForm() {
         type="button"
         variant="outline"
         className="w-full gap-2"
-        onClick={() => signIn("google", { callbackUrl: "/" })}
+        onClick={() => signIn("google", { callbackUrl: "/auth/redirect" })}
       >
         <GoogleIcon />
         Continue with Google

@@ -108,9 +108,8 @@ export async function getJobs(filters: JobFilters = {}, sort: string = "recent")
       where: eq(companies.slug, companySlug),
       columns: { id: true },
     });
-    if (company) {
-      conditions.push(eq(jobs.companyId, company.id));
-    }
+    // Use a never-matching UUID if company not found so the filter returns 0 results
+    conditions.push(eq(jobs.companyId, company?.id ?? "00000000-0000-0000-0000-000000000000"));
   }
 
   const where = and(...conditions);
@@ -262,6 +261,27 @@ export async function incrementJobViews(jobId: string) {
     .where(eq(jobs.id, jobId));
 }
 
+export async function getJobsByEmployer(userId: string): Promise<JobWithCompany[]> {
+  const rows = await db
+    .select({
+      job: jobs,
+      company: {
+        id: companies.id,
+        name: companies.name,
+        slug: companies.slug,
+        logoUrl: companies.logoUrl,
+        website: companies.website,
+        headquarters: companies.headquarters,
+      },
+    })
+    .from(jobs)
+    .leftJoin(companies, eq(jobs.companyId, companies.id))
+    .where(eq(jobs.postedByUserId, userId))
+    .orderBy(desc(jobs.postedAt));
+
+  return rows;
+}
+
 export async function createDirectJob(data: {
   companyId: string;
   title: string;
@@ -275,6 +295,7 @@ export async function createDirectJob(data: {
   categories?: string[];
   tags?: string[];
   applyUrl: string;
+  postedByUserId?: string | null;
 }): Promise<typeof jobs.$inferSelect> {
   const rand = Math.random().toString(36).slice(2, 6);
   const slug = `${slugify(data.title, { lower: true, strict: true })}-${rand}`;
@@ -298,8 +319,10 @@ export async function createDirectJob(data: {
       categories: data.categories ?? [],
       tags: data.tags ?? [],
       applyUrl: data.applyUrl,
+      postedByUserId: data.postedByUserId ?? null,
       source: "direct",
       isActive: false,
+      reviewStatus: "pending",
       expiresAt,
     })
     .returning();

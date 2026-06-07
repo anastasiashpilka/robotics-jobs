@@ -2,11 +2,11 @@ import type { Metadata } from "next";
 import { Suspense } from "react";
 import { Bell, CheckCircle, Zap, Shield } from "lucide-react";
 import AlertForm from "@/components/alerts/AlertForm";
+import AlertList from "@/components/alerts/AlertList";
 import { getAlertSubscriberCount } from "@/lib/queries/jobs";
 import { getUserAlerts } from "@/lib/queries/job-alerts";
 import { formatStat } from "@/lib/utils";
 import { auth } from "@/auth";
-import { formatDistanceToNow } from "date-fns";
 
 export const metadata: Metadata = {
   title: "Job Alerts",
@@ -37,14 +37,22 @@ const benefits = [
   },
 ];
 
-export default async function AlertsPage() {
-  const [session, subscriberCount] = await Promise.all([
+export default async function AlertsPage({
+  searchParams,
+}: {
+  searchParams: Promise<{ edit?: string }>;
+}) {
+  const [session, subscriberCount, resolvedParams] = await Promise.all([
     auth(),
     getAlertSubscriberCount().then(formatStat),
+    searchParams,
   ]);
   const userAlerts = session?.user?.email
     ? await getUserAlerts(session.user.email)
     : [];
+  const editAlert = resolvedParams.edit
+    ? userAlerts.find((a) => a.id === resolvedParams.edit)
+    : undefined;
   return (
     <div className="md:flex md:h-[calc(100dvh-4rem)] md:overflow-hidden">
       {/* Left panel — context, always visible on tablet+ */}
@@ -78,44 +86,7 @@ export default async function AlertsPage() {
           </ul>
 
           {/* User's existing alerts */}
-          {userAlerts.length > 0 && (
-            <div className="mt-8">
-              <p className="mb-3 text-sm font-semibold">Your alerts</p>
-              <div className="space-y-2">
-                {userAlerts.map((alert) => {
-                  const filters = JSON.parse(alert.filters ?? "{}") as Record<string, unknown>;
-                  const tags = filters.tags as string[] | undefined;
-                  return (
-                    <div key={alert.id} className="rounded-xl border border-border bg-card px-4 py-3">
-                      <div className="flex items-center justify-between gap-2">
-                        <span className="text-xs font-medium capitalize text-foreground">
-                          {alert.frequency}
-                        </span>
-                        <span
-                          className={`rounded-full px-2 py-0.5 text-[10px] font-medium ${
-                            alert.isVerified
-                              ? "bg-green-100 text-green-700"
-                              : "bg-yellow-100 text-yellow-700"
-                          }`}
-                        >
-                          {alert.isVerified ? "Active" : "Unverified"}
-                        </span>
-                      </div>
-                      {tags && tags.length > 0 && (
-                        <p className="mt-1 text-xs text-muted-foreground">
-                          Tags: {tags.join(", ")}
-                        </p>
-                      )}
-                      <p className="mt-1 text-xs text-muted-foreground/60">
-                        Subscribed{" "}
-                        {formatDistanceToNow(new Date(alert.createdAt!), { addSuffix: true })}
-                      </p>
-                    </div>
-                  );
-                })}
-              </div>
-            </div>
-          )}
+          <AlertList initialAlerts={userAlerts} />
 
           {/* Social proof — only shown when count is meaningful */}
           {subscriberCount && (
@@ -133,9 +104,11 @@ export default async function AlertsPage() {
       <div className="flex-1 md:overflow-y-auto">
         <div className="mx-auto max-w-xl px-6 py-12 sm:px-10 md:px-10 md:py-14">
           <div className="rounded-2xl border border-border bg-card p-6 sm:p-8">
-            <h2 className="mb-6 text-lg font-semibold">Configure your alert</h2>
+            <h2 className="mb-6 text-lg font-semibold">
+              {editAlert ? "Edit alert" : "Configure your alert"}
+            </h2>
             <Suspense fallback={<div className="h-64 animate-pulse rounded-xl bg-muted" />}>
-              <AlertForm />
+              <AlertForm initialAlert={editAlert} />
             </Suspense>
           </div>
         </div>

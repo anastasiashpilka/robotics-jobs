@@ -1,5 +1,6 @@
 import { Bell, Sparkles } from "lucide-react";
 import { Button } from "@/components/ui/button";
+import { FadeIn } from "@/components/ui/fade-in";
 import Link from "next/link";
 import AlertInput from "./AlertInput";
 
@@ -9,7 +10,7 @@ export default function DualCTA() {
       <div className="mx-auto max-w-screen-2xl px-6 sm:px-10">
         <div className="grid grid-cols-1 gap-6 lg:grid-cols-2">
           {/* Left: Job alerts */}
-          <div className="relative overflow-hidden rounded-2xl border border-border bg-card p-6 sm:p-8">
+          <FadeIn direction="up" delay={0.1} className="relative overflow-hidden rounded-2xl border border-border bg-card p-6 sm:p-8">
             <div className="pointer-events-none absolute -right-16 -top-16 h-48 w-48 rounded-full bg-primary/8 blur-2xl" />
             <div className="relative">
               <div className="mb-4 inline-flex rounded-xl border border-primary/20 bg-primary/10 p-3">
@@ -26,10 +27,10 @@ export default function DualCTA() {
                 anytime.
               </p>
             </div>
-          </div>
+          </FadeIn>
 
           {/* Right: Employer CTA */}
-          <div className="relative overflow-hidden rounded-2xl border border-border bg-card p-6 sm:p-8">
+          <FadeIn direction="up" delay={0.2} className="relative overflow-hidden rounded-2xl border border-border bg-card p-6 sm:p-8">
             <div className="pointer-events-none absolute -left-16 -top-16 h-48 w-48 rounded-full bg-primary/6 blur-2xl" />
             <div className="relative">
               <div className="mb-4 inline-flex rounded-xl border border-primary/20 bg-primary/10 p-3">
@@ -42,9 +43,9 @@ export default function DualCTA() {
               </p>
               <ul className="mb-8 space-y-2.5">
                 {[
-                  "Targeted to robotics professionals",
-                  "30-day job posting",
-                  "Featured placement available",
+                  "Reach engineers actively searching for their next role",
+                  "30-day listing with direct apply links — set up in minutes",
+                  "Featured placement puts your role at the top",
                 ].map((item) => (
                   <li
                     key={item}
@@ -57,7 +58,7 @@ export default function DualCTA() {
               </ul>
               <Button render={<Link href="/post-job" />} nativeButton={false}>Post a Job →</Button>
             </div>
-          </div>
+          </FadeIn>
         </div>
       </div>
     </section>

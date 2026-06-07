@@ -4,31 +4,45 @@ import { jobAlerts, jobs, companies } from "@/lib/db/schema";
 import { eq, and, gt, sql, desc } from "drizzle-orm";
 import { render } from "@react-email/render";
 import DigestEmail, { type DigestJob } from "@/lib/email/DigestEmail";
-import { getResend, FROM_ADDRESS } from "@/lib/email/resend";
+import { sendEmail } from "@/lib/email/resend";
 
 export const dynamic = "force-dynamic";
 
+// Cron schedule (vercel.json):
+//   Daily  digest → 0 8 * * *   (08:00 UTC every day)       ?type=daily
+//   Weekly digest → 0 8 * * 1   (08:00 UTC every Monday)    ?type=weekly
+//   Admin manual  → no type param → sends both
+
 export async function GET(req: NextRequest) {
-  const secret = req.headers.get("x-cron-secret");
-  if (secret !== process.env.CRON_SECRET) {
+  const cronSecret = process.env.CRON_SECRET;
+  const authHeader = req.headers.get("authorization");
+  if (!cronSecret || authHeader !== `Bearer ${cronSecret}`) {
     return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
   }
 
-  const todayIsMonday = new Date().getDay() === 1;
+  const type = req.nextUrl.searchParams.get("type") as "daily" | "weekly" | null;
+
   const allAlerts = await db.query.jobAlerts.findMany({
     where: eq(jobAlerts.isVerified, true),
   });
 
+  // Filter by frequency when called from a specific cron; send all when manual
+  const targets = type
+    ? allAlerts.filter((a) => a.frequency === type)
+    : allAlerts;
+
   let sent = 0;
   let skipped = 0;
 
-  for (const alert of allAlerts) {
-    if (alert.frequency === "weekly" && !todayIsMonday) {
-      skipped++;
-      continue;
-    }
+  const baseUrl = process.env.NEXT_PUBLIC_BASE_URL ?? "https://roboticvacancie.vercel.app";
 
-    const since = alert.lastSentAt ?? new Date(Date.now() - 7 * 24 * 60 * 60 * 1000);
+  for (const alert of targets) {
+    const lookbackMs =
+      alert.frequency === "daily"
+        ? 24 * 60 * 60 * 1000
+        : 7 * 24 * 60 * 60 * 1000;
+
+    const since = alert.lastSentAt ?? new Date(Date.now() - lookbackMs);
     const filters = parseFilters(alert.filters);
 
     const conditions = [
@@ -60,10 +74,7 @@ export async function GET(req: NextRequest) {
     }
 
     const rows = await db
-      .select({
-        job: jobs,
-        company: { name: companies.name },
-      })
+      .select({ job: jobs, company: { name: companies.name } })
       .from(jobs)
       .leftJoin(companies, eq(jobs.companyId, companies.id))
       .where(and(...conditions))
@@ -85,23 +96,26 @@ export async function GET(req: NextRequest) {
       slug: job.slug,
     }));
 
-    const baseUrl = process.env.NEXT_PUBLIC_BASE_URL ?? "https://robojobs.dev";
-    const unsubscribeUrl = `${baseUrl}/alerts`;
-
     const html = await render(
       DigestEmail({
         jobs: digestJobs,
         frequency: alert.frequency ?? "weekly",
-        unsubscribeUrl,
+        unsubscribeUrl: `${baseUrl}/alerts`,
+        baseUrl,
       }) as React.ReactElement
     );
 
-    await getResend().emails.send({
-      from: FROM_ADDRESS,
-      to: alert.email,
-      subject: `${rows.length} new robotics ${rows.length === 1 ? "job" : "jobs"} for you`,
-      html,
-    });
+    try {
+      await sendEmail({
+        to: alert.email,
+        subject: `${rows.length} new robotics ${rows.length === 1 ? "job" : "jobs"} for you`,
+        html,
+      });
+    } catch (err) {
+      console.error(`[alerts/send] Failed for ${alert.email}:`, err);
+      skipped++;
+      continue;
+    }
 
     await db
       .update(jobAlerts)
@@ -111,10 +125,10 @@ export async function GET(req: NextRequest) {
     sent++;
   }
 
-  return NextResponse.json({ sent, skipped });
+  return NextResponse.json({ sent, skipped, type: type ?? "all" });
 }
 
-function parseFilters(raw: string): Record<string, unknown> & {
+function parseFilters(raw: string): {
   remote?: boolean;
   experienceLevel?: string[];
   tags?: string[];

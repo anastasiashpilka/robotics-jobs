@@ -2,9 +2,10 @@
 
 import { useState } from "react";
 import { signIn } from "next-auth/react";
-import { useRouter, useSearchParams } from "next/navigation";
+import { useSearchParams } from "next/navigation";
 import Link from "next/link";
 import { Button } from "@/components/ui/button";
+import { loginWithCredentials } from "@/app/actions";
 
 function GoogleIcon() {
   return (
@@ -17,10 +18,17 @@ function GoogleIcon() {
   );
 }
 
+const OAUTH_ERROR_MESSAGES: Record<string, string> = {
+  OAuthSignin: "Could not start Google sign-in. Please try again.",
+  OAuthCallback: "Google sign-in failed. Check that your Google account has access, then try again.",
+  OAuthAccountNotLinked: "This email is already registered with a password. Sign in with email/password instead.",
+  Callback: "Authentication callback error. Please try again.",
+  Default: "Something went wrong during sign-in. Please try again.",
+};
+
 export default function SignInForm() {
-  const router = useRouter();
   const searchParams = useSearchParams();
-  const callbackUrl = searchParams.get("callbackUrl") || "/";
+  const oauthError = searchParams.get("error");
 
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
@@ -31,18 +39,13 @@ export default function SignInForm() {
     e.preventDefault();
     setError("");
     setLoading(true);
-    const result = await signIn("credentials", {
-      email,
-      password,
-      redirect: false,
-    });
-    setLoading(false);
+    const result = await loginWithCredentials(email, password);
+    // If result is defined, it's an error (redirect didn't happen)
     if (result?.error) {
-      setError("Invalid email or password.");
-    } else {
-      router.push(callbackUrl);
-      router.refresh();
+      setError(result.error);
+      setLoading(false);
     }
+    // On success the server action throws NEXT_REDIRECT — Next.js navigates automatically
   }
 
   return (
@@ -54,12 +57,21 @@ export default function SignInForm() {
         </p>
       </div>
 
+      {oauthError && (
+        <p className="rounded-lg border border-destructive/30 bg-destructive/10 px-3 py-2 text-sm text-destructive">
+          {OAUTH_ERROR_MESSAGES[oauthError] ?? OAUTH_ERROR_MESSAGES.Default}
+          {process.env.NODE_ENV === "development" && (
+            <span className="ml-1 opacity-60">[{oauthError}]</span>
+          )}
+        </p>
+      )}
+
       {/* Google */}
       <Button
         type="button"
         variant="outline"
         className="w-full gap-2"
-        onClick={() => signIn("google", { callbackUrl })}
+        onClick={() => signIn("google", { callbackUrl: "/auth/redirect" })}
       >
         <GoogleIcon />
         Continue with Google

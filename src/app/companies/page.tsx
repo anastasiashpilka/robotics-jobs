@@ -1,8 +1,10 @@
 import type { Metadata } from "next";
-import { getCompanies, getCompanyJobCounts } from "@/lib/queries/companies";
+import { getCompanies, getCompanyJobCounts, getCompanyLatestJobDates } from "@/lib/queries/companies";
 import CompanyCard from "@/components/companies/CompanyCard";
 import CompanyFilters from "@/components/companies/CompanyFilters";
 import type { CompanyCategory } from "@/lib/types";
+
+type SortOption = "positions" | "alpha" | "recent";
 
 type PageProps = {
   searchParams: Promise<Record<string, string | string[] | undefined>>;
@@ -27,8 +29,30 @@ export default async function CompaniesPage({ searchParams }: PageProps) {
       : []
   ) as CompanyCategory[];
 
-  const companies = await getCompanies({ query, categories });
-  const jobCounts = await getCompanyJobCounts(companies.map((c) => c.id));
+  const sortParam = (params.sort as string | undefined) ?? "positions";
+  const sort: SortOption = ["positions", "alpha", "recent"].includes(sortParam)
+    ? (sortParam as SortOption)
+    : "positions";
+
+  const companiesList = await getCompanies({ query, categories });
+  const ids = companiesList.map((c) => c.id);
+
+  const [jobCounts, latestDates] = await Promise.all([
+    getCompanyJobCounts(ids),
+    sort === "recent" ? getCompanyLatestJobDates(ids) : Promise.resolve({} as Record<string, Date>),
+  ]);
+
+  const companies = [...companiesList].sort((a, b) => {
+    if (sort === "alpha") return a.name.localeCompare(b.name);
+    if (sort === "recent") {
+      const aDate = latestDates[a.id]?.getTime() ?? 0;
+      const bDate = latestDates[b.id]?.getTime() ?? 0;
+      return bDate - aDate || a.name.localeCompare(b.name);
+    }
+    // positions (default)
+    const diff = (jobCounts[b.id] ?? 0) - (jobCounts[a.id] ?? 0);
+    return diff !== 0 ? diff : a.name.localeCompare(b.name);
+  });
 
   return (
     <div className="mx-auto max-w-screen-2xl px-6 py-8 sm:px-10">
@@ -40,7 +64,7 @@ export default async function CompaniesPage({ searchParams }: PageProps) {
 
       <div className="flex flex-col gap-6 lg:flex-row lg:items-start">
         <aside className="w-full lg:sticky lg:top-24 lg:w-64 lg:shrink-0">
-          <CompanyFilters />
+          <CompanyFilters sort={sort} />
         </aside>
 
         <main className="min-w-0 flex-1">

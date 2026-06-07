@@ -11,7 +11,7 @@ import type { DefaultSession } from "next-auth";
 
 declare module "next-auth" {
   interface Session {
-    user: { id: string } & DefaultSession["user"];
+    user: { id: string; role: "jobseeker" | "employer" } & DefaultSession["user"];
   }
 }
 
@@ -28,6 +28,10 @@ export const { handlers, auth, signIn, signOut } = NextAuth({
     Google({
       clientId: process.env.AUTH_GOOGLE_ID!,
       clientSecret: process.env.AUTH_GOOGLE_SECRET!,
+      allowDangerousEmailAccountLinking: true,
+      authorization: {
+        params: { prompt: "select_account" },
+      },
     }),
     Credentials({
       credentials: {
@@ -38,7 +42,7 @@ export const { handlers, auth, signIn, signOut } = NextAuth({
         if (!credentials?.email || !credentials?.password) return null;
 
         const [user] = await db
-          .select()
+          .select({ id: users.id, email: users.email, name: users.name, image: users.image, password: users.password, role: users.role })
           .from(users)
           .where(eq(users.email, credentials.email as string))
           .limit(1);
@@ -51,17 +55,26 @@ export const { handlers, auth, signIn, signOut } = NextAuth({
         );
         if (!valid) return null;
 
-        return { id: user.id, email: user.email, name: user.name, image: user.image };
+        return { id: user.id, email: user.email, name: user.name, image: user.image, role: user.role };
       },
     }),
   ],
   callbacks: {
-    jwt({ token, user }) {
-      if (user) token.id = user.id;
+    async jwt({ token, user }) {
+      if (user?.id) {
+        token.id = user.id;
+        const [row] = await db
+          .select({ role: users.role })
+          .from(users)
+          .where(eq(users.id, user.id))
+          .limit(1);
+        token.role = row?.role ?? "jobseeker";
+      }
       return token;
     },
     session({ session, token }) {
       if (token?.id) session.user.id = token.id as string;
+      if (token?.role) session.user.role = token.role as "jobseeker" | "employer";
       return session;
     },
   },

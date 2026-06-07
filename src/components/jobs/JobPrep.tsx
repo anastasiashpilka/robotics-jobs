@@ -65,6 +65,7 @@ export default function JobPrep({
   const [refining, setRefining] = useState(false);
   const [copied, setCopied] = useState(false);
   const [openTips, setOpenTips] = useState<Set<number>>(new Set());
+  const [error, setError] = useState<string | null>(null);
 
   const sym = getCurrencySymbol(currency);
   const circumference = 2 * Math.PI * 20;
@@ -83,9 +84,11 @@ export default function JobPrep({
     setRefining(false);
     setCopied(false);
     setOpenTips(new Set());
+    setError(null);
   }
 
   async function generate(type: "cover-letter" | "interview-questions") {
+    setError(null);
     setModal(
       type === "cover-letter"
         ? { type: "cover-letter", loading: true, content: "" }
@@ -103,7 +106,7 @@ export default function JobPrep({
     const data = await res.json();
 
     if (!res.ok) {
-      alert(data.error ?? "Something went wrong");
+      setError(data.error ?? "Something went wrong");
       setModal({ type: "none" });
       return;
     }
@@ -117,6 +120,7 @@ export default function JobPrep({
 
   async function handleRefine() {
     if (modal.type !== "cover-letter" || !refineInput.trim() || refining) return;
+    setError(null);
     setRefining(true);
 
     const res = await fetch("/api/jobs/prep", {
@@ -134,7 +138,7 @@ export default function JobPrep({
     setRefining(false);
 
     if (!res.ok) {
-      alert(data.error ?? "Refinement failed");
+      setError(data.error ?? "Refinement failed");
       return;
     }
 
@@ -251,6 +255,12 @@ export default function JobPrep({
             <MessageSquare className="h-4 w-4" />
             Interview prep — 5 questions
           </button>
+          {error && modal.type === "none" && (
+            <div className="flex items-start gap-1.5 rounded-lg border border-red-100 bg-red-50 px-3 py-2 text-xs text-red-600">
+              <AlertCircle className="mt-0.5 h-3.5 w-3.5 shrink-0" />
+              {error}
+            </div>
+          )}
         </div>
       </div>
 
@@ -406,6 +416,12 @@ export default function JobPrep({
                         ))}
                       </div>
 
+                      {error && (
+                        <div className="mb-2 flex items-start gap-1.5 rounded-lg border border-red-100 bg-red-50 px-3 py-2 text-xs text-red-600">
+                          <AlertCircle className="mt-0.5 h-3.5 w-3.5 shrink-0" />
+                          {error}
+                        </div>
+                      )}
                       {/* Custom input + submit */}
                       <div className="flex gap-2">
                         <input

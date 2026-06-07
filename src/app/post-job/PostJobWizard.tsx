@@ -2,7 +2,8 @@
 
 import { useState, useEffect, useRef, useTransition } from "react";
 import {
-  Sparkles, Clock, Users, Star, Check, MapPin, Globe, Wifi,
+  Sparkles, Clock, Users, Star, Check, MapPin, Globe, Wifi, Plus, X,
+  Building2, Briefcase,
 } from "lucide-react";
 
 const EXPERIENCE_LEVELS = ["intern", "junior", "mid", "senior", "lead", "staff"] as const;
@@ -14,19 +15,14 @@ const ROBOTICS_TAGS = [
   "Simulation", "Gazebo", "MuJoCo", "Isaac Sim", "PyTorch", "CUDA", "Docker",
   "Kubernetes", "Linux", "MATLAB", "OpenCV", "Reinforcement Learning",
 ] as const;
-
-const PERKS = [
-  { icon: Users, label: "45,000+ robotics engineers" },
-  { icon: Clock, label: "Live within 24 hours" },
-  { icon: Star, label: "30-day featured listing" },
-  { icon: Sparkles, label: "Free to post" },
-];
+const PREDEFINED_TAG_SET = new Set<string>(ROBOTICS_TAGS);
 
 const STEPS = [
   { label: "Company info" },
   { label: "Job details" },
   { label: "Skills & tags" },
   { label: "Application link" },
+  { label: "Preview" },
 ];
 
 const BASE_INPUT =
@@ -97,23 +93,13 @@ function isValidEmail(val: string): boolean {
   return /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(val);
 }
 
-// Detects obvious gibberish: repeated chars, no vowels in long words, low char variety.
-// Allows short acronyms (ROS, ML, NYC), hyphens, commas, and digits.
 function isGibberish(val: string): boolean {
   const s = val.trim().toLowerCase();
-
-  // 3+ consecutive identical letters (e.g. "jjjj", "aaabc")
   if (/([a-z])\1{2,}/.test(s)) return true;
-
-  // All letters with no vowels AND more than 4 letters (allows SLAM, ROS2, PhD, NYC)
   const lettersOnly = s.replace(/[^a-z]/g, "");
   if (lettersOnly.length > 4 && !/[aeiou]/.test(lettersOnly)) return true;
-
-  // Very low character variety for longer strings: < 35% unique chars (catches "ababab", "xyzxyz")
   const noSpace = s.replace(/\s/g, "");
-  if (noSpace.length >= 6 && new Set(noSpace).size / noSpace.length < 0.35)
-    return true;
-
+  if (noSpace.length >= 6 && new Set(noSpace).size / noSpace.length < 0.35) return true;
   return false;
 }
 
@@ -141,7 +127,6 @@ function validateStep(step: number, form: FormState): Record<string, string> {
         e.title = "Job title is too short.";
       else if (isGibberish(form.title))
         e.title = "Enter a real job title (e.g. \"Senior ROS2 Engineer\").";
-
       if (!form.location.trim())
         e.location = "Location is required.";
       else if (form.location.trim().length < 2)
@@ -150,14 +135,12 @@ function validateStep(step: number, form: FormState): Record<string, string> {
         e.location = "Location must contain letters.";
       else if (isGibberish(form.location))
         e.location = "Enter a real location (e.g. \"Boston, MA\" or \"Remote\").";
-
       if (!form.description.trim())
         e.description = "Description is required.";
       else if (form.description.trim().length < 20)
         e.description = "Description must be at least 20 characters.";
       else if (isGibberish(form.description))
         e.description = "Description appears to contain invalid text.";
-
       if (form.salaryMin || form.salaryMax) {
         const min = Number(form.salaryMin);
         const max = Number(form.salaryMax);
@@ -165,10 +148,7 @@ function validateStep(step: number, form: FormState): Record<string, string> {
           e.salaryMin = "Enter a positive number.";
         if (form.salaryMax && (isNaN(max) || max < 0))
           e.salaryMax = "Enter a positive number.";
-        if (
-          form.salaryMin && form.salaryMax &&
-          !isNaN(min) && !isNaN(max) && max < min
-        )
+        if (form.salaryMin && form.salaryMax && !isNaN(min) && !isNaN(max) && max < min)
           e.salaryMax = "Max must be ≥ min salary.";
       }
       break;
@@ -188,6 +168,9 @@ function validateStep(step: number, form: FormState): Record<string, string> {
       else if (!isValidEmail(form.contactEmail))
         e.contactEmail = "Enter a valid email address.";
       break;
+
+    case 4:
+      break; // preview — nothing to validate
   }
 
   return e;
@@ -204,13 +187,14 @@ function stepComplete(step: number, form: FormState): boolean {
       );
     case 2: return form.tags.length > 0 || form.categories.length > 0;
     case 3: return isValidUrl(form.applyUrl) && isValidEmail(form.contactEmail);
+    case 4: return true;
     default: return false;
   }
 }
 
 // ─── Sub-components ───────────────────────────────────────────────────────────
 
-function Label({ children }: { children: React.ReactNode }) {
+function FormLabel({ children }: { children: React.ReactNode }) {
   return (
     <label className="mb-1 block text-sm font-medium text-foreground">
       {children}
@@ -281,9 +265,7 @@ function LocationCombobox({
     }
     debounceRef.current = setTimeout(async () => {
       try {
-        const res = await fetch(
-          `/api/locations?q=${encodeURIComponent(value.trim())}`
-        );
+        const res = await fetch(`/api/locations?q=${encodeURIComponent(value.trim())}`);
         if (res.ok) {
           const data: LocationSuggestion[] = await res.json();
           setSuggestions(data);
@@ -301,10 +283,7 @@ function LocationCombobox({
 
   useEffect(() => {
     const handler = (e: MouseEvent) => {
-      if (
-        containerRef.current &&
-        !containerRef.current.contains(e.target as Node)
-      ) {
+      if (containerRef.current && !containerRef.current.contains(e.target as Node)) {
         setIsOpen(false);
       }
     };
@@ -385,9 +364,161 @@ function LocationCombobox({
   );
 }
 
+// ─── Preview card ─────────────────────────────────────────────────────────────
+
+function JobPreview({ form }: { form: FormState }) {
+  const customTags = form.tags.filter((t) => !PREDEFINED_TAG_SET.has(t));
+  const predefinedSelectedTags = form.tags.filter((t) => PREDEFINED_TAG_SET.has(t));
+
+  const salaryLabel = (() => {
+    if (form.salaryMin && form.salaryMax)
+      return `$${Number(form.salaryMin).toLocaleString()} – $${Number(form.salaryMax).toLocaleString()} / yr`;
+    if (form.salaryMin)
+      return `From $${Number(form.salaryMin).toLocaleString()} / yr`;
+    if (form.salaryMax)
+      return `Up to $${Number(form.salaryMax).toLocaleString()} / yr`;
+    return null;
+  })();
+
+  return (
+    <div className="rounded-2xl border border-border bg-card overflow-hidden">
+      {/* Header */}
+      <div className="border-b border-border bg-muted/30 px-6 py-4">
+        <div className="flex items-center gap-3">
+          {form.companyLogoUrl ? (
+            // eslint-disable-next-line @next/next/no-img-element
+            <img
+              src={form.companyLogoUrl}
+              alt={form.companyName}
+              className="h-10 w-10 rounded-lg object-contain border border-border bg-background"
+            />
+          ) : (
+            <div className="flex h-10 w-10 items-center justify-center rounded-lg border border-border bg-muted">
+              <Building2 className="h-5 w-5 text-muted-foreground" />
+            </div>
+          )}
+          <div>
+            <p className="text-sm font-semibold text-foreground">
+              {form.companyName || "Your Company"}
+            </p>
+            {form.companyWebsite && (
+              <p className="text-xs text-muted-foreground truncate max-w-[200px]">
+                {form.companyWebsite.replace(/^https?:\/\//, "")}
+              </p>
+            )}
+          </div>
+        </div>
+      </div>
+
+      {/* Body */}
+      <div className="px-6 py-5 space-y-4">
+        {/* Title + meta */}
+        <div>
+          <h3 className="text-xl font-bold text-foreground">
+            {form.title || "Job Title"}
+          </h3>
+          <div className="mt-2 flex flex-wrap items-center gap-2 text-xs text-muted-foreground">
+            <span className="flex items-center gap-1">
+              <MapPin className="h-3 w-3" />
+              {form.location || "Location"}
+            </span>
+            {form.isRemote && (
+              <span className="rounded-full bg-green-100 px-2 py-0.5 text-[11px] font-medium text-green-700">
+                Remote OK
+              </span>
+            )}
+            <span className="flex items-center gap-1">
+              <Briefcase className="h-3 w-3" />
+              {form.employmentType.replace(/-/g, " ").replace(/^\w/, (c) => c.toUpperCase())}
+            </span>
+            <span className="capitalize">{form.experienceLevel}</span>
+          </div>
+          {salaryLabel && (
+            <p className="mt-1.5 text-sm font-medium text-foreground">{salaryLabel}</p>
+          )}
+        </div>
+
+        {/* Description preview */}
+        {form.description && (
+          <div>
+            <p className="mb-1 text-[11px] font-semibold uppercase tracking-widest text-muted-foreground">
+              Description
+            </p>
+            <p className="text-sm leading-6 text-foreground whitespace-pre-line">
+              {form.description.length > 400
+                ? form.description.slice(0, 400) + "…"
+                : form.description}
+            </p>
+          </div>
+        )}
+
+        {/* Categories */}
+        {form.categories.length > 0 && (
+          <div>
+            <p className="mb-1.5 text-[11px] font-semibold uppercase tracking-widest text-muted-foreground">
+              Category
+            </p>
+            <div className="flex flex-wrap gap-1.5">
+              {form.categories.map((cat) => (
+                <span
+                  key={cat}
+                  className="rounded-full border border-border px-2.5 py-0.5 text-xs font-medium capitalize text-foreground"
+                >
+                  {cat}
+                </span>
+              ))}
+            </div>
+          </div>
+        )}
+
+        {/* Tags */}
+        {form.tags.length > 0 && (
+          <div>
+            <p className="mb-1.5 text-[11px] font-semibold uppercase tracking-widest text-muted-foreground">
+              Skills &amp; Technologies
+            </p>
+            <div className="flex flex-wrap gap-1.5">
+              {[...predefinedSelectedTags, ...customTags].map((tag) => (
+                <span
+                  key={tag}
+                  className="rounded-full bg-primary/10 px-2.5 py-0.5 text-xs font-medium text-primary"
+                >
+                  {tag}
+                </span>
+              ))}
+            </div>
+          </div>
+        )}
+
+        {/* Apply button (visual only) */}
+        <div className="pt-2">
+          <div className="inline-flex items-center gap-2 rounded-lg bg-primary px-5 py-2.5 text-sm font-semibold text-primary-foreground opacity-60 cursor-default select-none">
+            Apply Now
+            <span className="text-xs opacity-70">(preview)</span>
+          </div>
+        </div>
+      </div>
+    </div>
+  );
+}
+
 // ─── Main wizard ──────────────────────────────────────────────────────────────
 
-export default function PostJobWizard() {
+export default function PostJobWizard({ userCount }: { userCount: number }) {
+  const audienceLabel =
+    userCount >= 1000
+      ? `${Math.floor(userCount / 100) * 100}+ robotics engineers`
+      : userCount > 0
+      ? `${userCount} registered engineers`
+      : "Growing robotics community";
+
+  const PERKS = [
+    { icon: Users, label: audienceLabel },
+    { icon: Clock, label: "Live within 24 hours" },
+    { icon: Star, label: "30-day featured listing" },
+    { icon: Sparkles, label: "Free to post" },
+  ];
+
   const [form, setForm] = useState<FormState>(INITIAL);
   const [currentStep, setCurrentStep] = useState(0);
   const [errors, setErrors] = useState<Record<string, string>>({});
@@ -396,7 +527,31 @@ export default function PostJobWizard() {
   const [errorMsg, setErrorMsg] = useState("");
   const [isPending, startTransition] = useTransition();
 
-  // Live-clear errors as user fixes fields (only active after first Next attempt)
+  // Custom tag input state
+  const [customTagInput, setCustomTagInput] = useState("");
+  const customTagInputRef = useRef<HTMLInputElement>(null);
+
+  const customTags = form.tags.filter((t) => !PREDEFINED_TAG_SET.has(t));
+  const MAX_CUSTOM_TAGS = 5;
+
+  function addCustomTag() {
+    const tag = customTagInput.trim();
+    if (!tag) return;
+    if (form.tags.includes(tag)) {
+      setCustomTagInput("");
+      return;
+    }
+    if (customTags.length >= MAX_CUSTOM_TAGS) return;
+    setForm((prev) => ({ ...prev, tags: [...prev.tags, tag] }));
+    setCustomTagInput("");
+    customTagInputRef.current?.focus();
+  }
+
+  function removeCustomTag(tag: string) {
+    setForm((prev) => ({ ...prev, tags: prev.tags.filter((t) => t !== tag) }));
+  }
+
+  // Live-clear errors as user fixes fields
   useEffect(() => {
     if (validated) {
       setErrors(validateStep(currentStep, form));
@@ -435,11 +590,15 @@ export default function PostJobWizard() {
 
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
-    const errs = validateStep(3, form);
-    if (Object.keys(errs).length > 0) {
-      setErrors(errs);
-      setValidated(true);
-      return;
+    // Validate all steps before final submit
+    for (let i = 0; i < 4; i++) {
+      const errs = validateStep(i, form);
+      if (Object.keys(errs).length > 0) {
+        setErrors(errs);
+        setValidated(true);
+        goToStep(i);
+        return;
+      }
     }
     setErrorMsg("");
     startTransition(async () => {
@@ -455,9 +614,7 @@ export default function PostJobWizard() {
         });
         if (!res.ok) {
           const data = await res.json().catch(() => ({}));
-          throw new Error(
-            (data as { error?: string }).error ?? "Submission failed"
-          );
+          throw new Error((data as { error?: string }).error ?? "Submission failed");
         }
         setStatus("success");
         setForm(INITIAL);
@@ -466,9 +623,7 @@ export default function PostJobWizard() {
         setValidated(false);
       } catch (err) {
         setStatus("error");
-        setErrorMsg(
-          err instanceof Error ? err.message : "Something went wrong"
-        );
+        setErrorMsg(err instanceof Error ? err.message : "Something went wrong");
       }
     });
   };
@@ -576,9 +731,7 @@ export default function PostJobWizard() {
           {status === "success" ? (
             <div className="rounded-xl border border-teal-200 bg-teal-50 p-8 text-center">
               <div className="mb-3 text-4xl">✓</div>
-              <h2 className="text-xl font-semibold text-teal-800">
-                Job submitted!
-              </h2>
+              <h2 className="text-xl font-semibold text-teal-800">Job submitted!</h2>
               <p className="mt-2 text-teal-700">
                 We&apos;ll review your listing and activate it within 24 hours.
                 Check your email for confirmation.
@@ -607,7 +760,7 @@ export default function PostJobWizard() {
                 {currentStep === 0 && (
                   <div className="space-y-4">
                     <div>
-                      <Label>Company name *</Label>
+                      <FormLabel>Company name *</FormLabel>
                       <input
                         value={form.companyName}
                         onChange={(e) => set("companyName", e.target.value)}
@@ -618,36 +771,28 @@ export default function PostJobWizard() {
                     </div>
                     <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
                       <div>
-                        <Label>
+                        <FormLabel>
                           Logo URL{" "}
-                          <span className="font-normal text-muted-foreground">
-                            (optional)
-                          </span>
-                        </Label>
+                          <span className="font-normal text-muted-foreground">(optional)</span>
+                        </FormLabel>
                         <input
                           type="url"
                           value={form.companyLogoUrl}
-                          onChange={(e) =>
-                            set("companyLogoUrl", e.target.value)
-                          }
+                          onChange={(e) => set("companyLogoUrl", e.target.value)}
                           className={inputCls(errors.companyLogoUrl)}
                           placeholder="https://example.com/logo.png"
                         />
                         <FieldError message={errors.companyLogoUrl} />
                       </div>
                       <div>
-                        <Label>
+                        <FormLabel>
                           Website{" "}
-                          <span className="font-normal text-muted-foreground">
-                            (optional)
-                          </span>
-                        </Label>
+                          <span className="font-normal text-muted-foreground">(optional)</span>
+                        </FormLabel>
                         <input
                           type="url"
                           value={form.companyWebsite}
-                          onChange={(e) =>
-                            set("companyWebsite", e.target.value)
-                          }
+                          onChange={(e) => set("companyWebsite", e.target.value)}
                           className={inputCls(errors.companyWebsite)}
                           placeholder="https://company.com"
                         />
@@ -661,7 +806,7 @@ export default function PostJobWizard() {
                 {currentStep === 1 && (
                   <div className="space-y-4">
                     <div>
-                      <Label>Job title *</Label>
+                      <FormLabel>Job title *</FormLabel>
                       <input
                         value={form.title}
                         onChange={(e) => set("title", e.target.value)}
@@ -672,7 +817,7 @@ export default function PostJobWizard() {
                     </div>
                     <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
                       <div>
-                        <Label>Location *</Label>
+                        <FormLabel>Location *</FormLabel>
                         <LocationCombobox
                           value={form.location}
                           onChange={(v) => set("location", v)}
@@ -688,20 +833,16 @@ export default function PostJobWizard() {
                             onChange={(e) => set("isRemote", e.target.checked)}
                             className="h-4 w-4 rounded border-input bg-muted accent-primary"
                           />
-                          <span className="text-sm font-medium text-zinc-300">
-                            Remote OK
-                          </span>
+                          <span className="text-sm font-medium text-zinc-300">Remote OK</span>
                         </label>
                       </div>
                     </div>
                     <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
                       <div>
-                        <Label>Experience level *</Label>
+                        <FormLabel>Experience level *</FormLabel>
                         <select
                           value={form.experienceLevel}
-                          onChange={(e) =>
-                            set("experienceLevel", e.target.value)
-                          }
+                          onChange={(e) => set("experienceLevel", e.target.value)}
                           className={inputCls()}
                         >
                           {EXPERIENCE_LEVELS.map((l) => (
@@ -712,26 +853,22 @@ export default function PostJobWizard() {
                         </select>
                       </div>
                       <div>
-                        <Label>Employment type *</Label>
+                        <FormLabel>Employment type *</FormLabel>
                         <select
                           value={form.employmentType}
-                          onChange={(e) =>
-                            set("employmentType", e.target.value)
-                          }
+                          onChange={(e) => set("employmentType", e.target.value)}
                           className={inputCls()}
                         >
                           {EMPLOYMENT_TYPES.map((t) => (
                             <option key={t} value={t}>
-                              {t
-                                .replace(/-/g, " ")
-                                .replace(/^\w/, (c) => c.toUpperCase())}
+                              {t.replace(/-/g, " ").replace(/^\w/, (c) => c.toUpperCase())}
                             </option>
                           ))}
                         </select>
                       </div>
                     </div>
                     <div>
-                      <Label>Description *</Label>
+                      <FormLabel>Description *</FormLabel>
                       <textarea
                         rows={8}
                         value={form.description}
@@ -743,12 +880,10 @@ export default function PostJobWizard() {
                     </div>
                     <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
                       <div>
-                        <Label>
+                        <FormLabel>
                           Salary min{" "}
-                          <span className="font-normal text-muted-foreground">
-                            (USD/yr, optional)
-                          </span>
-                        </Label>
+                          <span className="font-normal text-muted-foreground">(USD/yr, optional)</span>
+                        </FormLabel>
                         <input
                           type="number"
                           min={0}
@@ -761,12 +896,10 @@ export default function PostJobWizard() {
                         <FieldError message={errors.salaryMin} />
                       </div>
                       <div>
-                        <Label>
+                        <FormLabel>
                           Salary max{" "}
-                          <span className="font-normal text-muted-foreground">
-                            (USD/yr, optional)
-                          </span>
-                        </Label>
+                          <span className="font-normal text-muted-foreground">(USD/yr, optional)</span>
+                        </FormLabel>
                         <input
                           type="number"
                           min={0}
@@ -791,16 +924,12 @@ export default function PostJobWizard() {
                       </div>
                     )}
                     <div className="space-y-3">
-                      <h3 className="text-sm font-semibold text-foreground">
-                        Category
-                      </h3>
+                      <h3 className="text-sm font-semibold text-foreground">Category</h3>
                       <div className="flex flex-wrap gap-2">
                         {JOB_CATEGORIES.map((cat) => (
                           <TogglePill
                             key={cat}
-                            label={
-                              cat.charAt(0).toUpperCase() + cat.slice(1)
-                            }
+                            label={cat.charAt(0).toUpperCase() + cat.slice(1)}
                             active={form.categories.includes(cat)}
                             onClick={() => toggle("categories", cat)}
                           />
@@ -822,6 +951,74 @@ export default function PostJobWizard() {
                         ))}
                       </div>
                     </div>
+
+                    {/* Custom tags */}
+                    <div className="space-y-3">
+                      <div className="flex items-center justify-between">
+                        <h3 className="text-sm font-semibold text-foreground">
+                          Custom tags
+                        </h3>
+                        <span className="text-xs text-muted-foreground">
+                          {customTags.length}/{MAX_CUSTOM_TAGS} added
+                        </span>
+                      </div>
+                      <p className="text-xs text-muted-foreground">
+                        Add specific technologies not listed above (e.g. Jetson Nano, ROS Noetic, Arm Cortex).
+                      </p>
+                      <div className="flex gap-2">
+                        <input
+                          ref={customTagInputRef}
+                          type="text"
+                          value={customTagInput}
+                          onChange={(e) => setCustomTagInput(e.target.value)}
+                          onKeyDown={(e) => {
+                            if (e.key === "Enter") {
+                              e.preventDefault();
+                              addCustomTag();
+                            }
+                          }}
+                          disabled={customTags.length >= MAX_CUSTOM_TAGS}
+                          placeholder={
+                            customTags.length >= MAX_CUSTOM_TAGS
+                              ? "Max 5 custom tags reached"
+                              : "e.g. Jetson Nano"
+                          }
+                          className={`${inputCls()} flex-1 disabled:cursor-not-allowed disabled:opacity-50`}
+                          maxLength={40}
+                        />
+                        <button
+                          type="button"
+                          onClick={addCustomTag}
+                          disabled={
+                            !customTagInput.trim() || customTags.length >= MAX_CUSTOM_TAGS
+                          }
+                          className="flex min-h-[44px] items-center gap-1.5 rounded-lg border border-border bg-muted/40 px-4 text-sm font-medium text-muted-foreground transition-colors hover:border-primary/50 hover:text-foreground disabled:cursor-not-allowed disabled:opacity-40"
+                        >
+                          <Plus className="h-4 w-4" />
+                          Add
+                        </button>
+                      </div>
+                      {customTags.length > 0 && (
+                        <div className="flex flex-wrap gap-2">
+                          {customTags.map((tag) => (
+                            <span
+                              key={tag}
+                              className="flex items-center gap-1.5 rounded-full border border-primary/40 bg-primary/10 px-3 py-1 text-sm font-medium text-primary"
+                            >
+                              {tag}
+                              <button
+                                type="button"
+                                onClick={() => removeCustomTag(tag)}
+                                className="rounded-full hover:text-primary/60"
+                                aria-label={`Remove ${tag}`}
+                              >
+                                <X className="h-3 w-3" />
+                              </button>
+                            </span>
+                          ))}
+                        </div>
+                      )}
+                    </div>
                   </div>
                 )}
 
@@ -829,7 +1026,7 @@ export default function PostJobWizard() {
                 {currentStep === 3 && (
                   <div className="space-y-4">
                     <div>
-                      <Label>Apply URL *</Label>
+                      <FormLabel>Apply URL *</FormLabel>
                       <input
                         type="url"
                         value={form.applyUrl}
@@ -840,12 +1037,12 @@ export default function PostJobWizard() {
                       <FieldError message={errors.applyUrl} />
                     </div>
                     <div>
-                      <Label>
+                      <FormLabel>
                         Contact email *{" "}
                         <span className="font-normal text-muted-foreground">
                           (private — for admin review only, not shown publicly)
                         </span>
-                      </Label>
+                      </FormLabel>
                       <input
                         type="email"
                         value={form.contactEmail}
@@ -855,6 +1052,16 @@ export default function PostJobWizard() {
                       />
                       <FieldError message={errors.contactEmail} />
                     </div>
+                  </div>
+                )}
+
+                {/* ── Step 4: Preview ── */}
+                {currentStep === 4 && (
+                  <div className="space-y-4">
+                    <p className="text-sm text-muted-foreground">
+                      This is how your listing will appear to candidates. Confirm everything looks right before submitting.
+                    </p>
+                    <JobPreview form={form} />
                   </div>
                 )}
               </div>
@@ -899,8 +1106,7 @@ export default function PostJobWizard() {
               </div>
 
               <p className="mt-3 text-center text-sm text-muted-foreground">
-                Free listings are reviewed within 24 hours and stay live for 30
-                days.
+                Free listings are reviewed within 24 hours and stay live for 30 days.
               </p>
             </form>
           )}

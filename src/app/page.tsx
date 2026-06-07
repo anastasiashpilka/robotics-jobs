@@ -19,13 +19,13 @@ export default function HomePage() {
     <>
       <HeroSection />
       <FadeIn>
-        <CompanyStrip />
-      </FadeIn>
-      <FadeIn delay={0.05}>
         <CategoryGrid />
       </FadeIn>
       <FadeIn delay={0.05}>
         <FeaturedJobs />
+      </FadeIn>
+      <FadeIn delay={0.05}>
+        <CompanyStrip />
       </FadeIn>
       <FadeIn delay={0.05}>
         <DualCTA />

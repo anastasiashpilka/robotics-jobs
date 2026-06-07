@@ -5,8 +5,12 @@
       "schedule": "0 6 * * *"
     },
     {
-      "path": "/api/alerts/send",
-      "schedule": "0 9 * * *"
+      "path": "/api/alerts/send?type=daily",
+      "schedule": "0 8 * * *"
+    },
+    {
+      "path": "/api/alerts/send?type=weekly",
+      "schedule": "0 8 * * 1"
     }
   ]
 }

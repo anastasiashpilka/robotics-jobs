@@ -6,11 +6,13 @@ import AdminNotificationEmail from "@/lib/email/AdminNotificationEmail";
 import { upsertCompanyByName } from "@/lib/queries/companies";
 import { createDirectJob } from "@/lib/queries/jobs";
 import type { ExperienceLevel, EmploymentType } from "@/lib/types";
+import { auth } from "@/auth";
 
 const ADMIN_EMAIL = "anastasia.shpilka06@gmail.com";
 
 export async function POST(req: NextRequest) {
   try {
+    const session = await auth();
     const body = await req.json();
     const {
       companyName,
@@ -60,6 +62,7 @@ export async function POST(req: NextRequest) {
       categories: Array.isArray(categories) ? (categories as string[]) : [],
       tags: Array.isArray(tags) ? (tags as string[]) : [],
       applyUrl: applyUrl.trim(),
+      postedByUserId: session?.user?.id ?? null,
     });
 
     const baseUrl = process.env.NEXT_PUBLIC_BASE_URL ?? "http://localhost:3000";

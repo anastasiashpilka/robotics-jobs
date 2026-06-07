@@ -2,20 +2,14 @@ import { GoogleGenerativeAI } from "@google/generative-ai";
 
 const genAI = new GoogleGenerativeAI(process.env.GEMINI_API_KEY!);
 
-// Порядок: найбільший RPD/RPM першим
-// Джерело: Rate limits table з AI Studio
+// Ordered by RPM/RPD — highest quota first
 const MODELS = [
-  "gemini-3.1-flash-lite",          // 15 RPM, 500 RPD
-  "gemma-4-26b-it",                 // 15 RPM, 1500 RPD
-  "gemma-4-26b",
-  "gemma-4-31b-it",                 // 15 RPM, 1500 RPD
-  "gemma-4-31b",
-  "gemini-2.5-flash-lite",          // 10 RPM, 20 RPD
-  "gemini-2.5-flash",               // 5 RPM, 20 RPD
-  "gemini-3.5-flash",               // 5 RPM, 20 RPD
-  "gemini-3-flash",                 // 5 RPM, 20 RPD
-  "gemini-2.5-flash-preview-05-20", // preview alias
-  "gemini-2.5-flash-latest",
+  "gemini-2.0-flash",               // 15 RPM, 1500 RPD
+  "gemini-2.0-flash-lite",          // 30 RPM, 1500 RPD
+  "gemini-1.5-flash",               // 15 RPM, 1500 RPD
+  "gemini-1.5-flash-8b",            // 15 RPM, 1500 RPD
+  "gemini-2.5-flash-preview-05-20", // 10 RPM, 500 RPD
+  "gemini-2.5-flash",               // 10 RPM, 500 RPD
 ];
 
 export async function generateWithFallback(prompt: string): Promise<string> {
@@ -29,7 +23,7 @@ export async function generateWithFallback(prompt: string): Promise<string> {
       return result.response.text();
     } catch (err: unknown) {
       const status = (err as { status?: number })?.status;
-      if (status === 429 || status === 404) {
+      if (status === 400 || status === 404 || status === 429 || status === 503) {
         console.warn(`[Gemini] ${modelName} unavailable (${status}), trying next...`);
         lastError = err;
         continue;

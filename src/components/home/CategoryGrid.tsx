@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { StaggerChildren, StaggerItem } from "@/components/ui/fade-in";
 import {
   Code2,
   Settings,
@@ -75,7 +76,18 @@ export default async function CategoryGrid() {
   const counts = await getHomepageCategoryCounts();
 
   const visible = CATEGORIES.filter(({ key }) => (counts[key] ?? 0) > 0);
-  if (visible.length === 0) return null;
+  if (visible.length === 0) {
+    return (
+      <section className="border-y border-border/50 bg-muted/40 py-16">
+        <div className="mx-auto max-w-screen-2xl px-6 sm:px-10">
+          <div className="flex flex-col items-center gap-3 py-10 text-center">
+            <p className="text-sm text-muted-foreground">Categories will appear as jobs are added.</p>
+            <Link href="/jobs" className="text-sm font-medium text-primary hover:underline">Browse all open roles →</Link>
+          </div>
+        </div>
+      </section>
+    );
+  }
 
   return (
     <section className="border-y border-border/50 bg-muted/40 py-16">
@@ -89,29 +101,31 @@ export default async function CategoryGrid() {
           </div>
           <SectionLink href="/jobs">View all</SectionLink>
         </div>
-        <div className="grid grid-cols-2 gap-4 sm:grid-cols-4 lg:gap-6">
+        <StaggerChildren className="grid grid-cols-2 gap-4 sm:grid-cols-4 lg:gap-6" staggerDelay={0.06}>
           {visible.map(({ label, description, icon: Icon, key, href }) => {
             const count = counts[key] ?? 0;
             return (
-              <Link key={key} href={href} className="group">
-                <div className="flex h-full flex-col gap-3 rounded-xl border border-border bg-card p-6 transition-all duration-200 group-hover:-translate-y-1 group-hover:border-primary/40 group-hover:bg-card group-hover:shadow-lg group-hover:shadow-primary/5">
-                  <div className="inline-flex w-fit rounded-xl border border-border bg-muted p-2.5 transition-colors duration-200 group-hover:border-primary/30 group-hover:bg-primary/10">
-                    <Icon className="h-5 w-5 text-muted-foreground transition-colors duration-200 group-hover:text-primary" />
+              <StaggerItem key={key}>
+                <Link href={href} className="group block h-full">
+                  <div className="flex h-full flex-col gap-3 rounded-xl border border-border bg-card p-6 transition-all duration-200 group-hover:-translate-y-1 group-hover:border-primary/40 group-hover:bg-card group-hover:shadow-lg group-hover:shadow-primary/5">
+                    <div className="inline-flex w-fit rounded-xl border border-border bg-muted p-2.5 transition-colors duration-200 group-hover:border-primary/30 group-hover:bg-primary/10">
+                      <Icon className="h-5 w-5 text-muted-foreground transition-colors duration-200 group-hover:text-primary" />
+                    </div>
+                    <div>
+                      <p className="text-base font-semibold leading-tight">{label}</p>
+                      <p className="mt-1 text-sm text-muted-foreground">
+                        {description}
+                      </p>
+                      <p className="mt-3 font-mono text-sm font-semibold text-primary">
+                        {count.toLocaleString()} open
+                      </p>
+                    </div>
                   </div>
-                  <div>
-                    <p className="text-base font-semibold leading-tight">{label}</p>
-                    <p className="mt-1 text-sm text-muted-foreground">
-                      {description}
-                    </p>
-                    <p className="mt-3 font-mono text-sm font-semibold text-primary">
-                      {count.toLocaleString()} open
-                    </p>
-                  </div>
-                </div>
-              </Link>
+                </Link>
+              </StaggerItem>
             );
           })}
-        </div>
+        </StaggerChildren>
       </div>
     </section>
   );

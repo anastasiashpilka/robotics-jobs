@@ -1,10 +1,10 @@
 import { NextRequest, NextResponse } from "next/server";
 import { db } from "@/lib/db";
 import { jobAlerts } from "@/lib/db/schema";
-import { eq, and } from "drizzle-orm";
+import { eq } from "drizzle-orm";
 import { render } from "@react-email/render";
 import ConfirmationEmail from "@/lib/email/ConfirmationEmail";
-import { getResend, FROM_ADDRESS } from "@/lib/email/resend";
+import { sendEmail } from "@/lib/email/resend";
 
 export async function POST(req: NextRequest) {
   const body = await req.json();
@@ -55,15 +55,10 @@ export async function POST(req: NextRequest) {
     ConfirmationEmail({ verifyUrl, frequency }) as React.ReactElement
   );
 
-  const { error: sendError } = await getResend().emails.send({
-    from: FROM_ADDRESS,
-    to: email,
-    subject: "Confirm your RoboJobs alert",
-    html,
-  });
-
-  if (sendError) {
-    console.error("Resend error:", sendError);
+  try {
+    await sendEmail({ to: email, subject: "Confirm your RoboJobs alert", html });
+  } catch (sendError) {
+    console.error("Email send error:", sendError);
     return NextResponse.json(
       { error: "Failed to send confirmation email. Please try again." },
       { status: 500 }

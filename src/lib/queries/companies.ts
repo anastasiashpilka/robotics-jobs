@@ -24,6 +24,25 @@ export async function getCompanyJobCounts(
   );
 }
 
+export async function getCompanyLatestJobDates(
+  companyIds: string[]
+): Promise<Record<string, Date>> {
+  if (companyIds.length === 0) return {};
+  const rows = await db
+    .select({
+      companyId: jobs.companyId,
+      latest: sql<string>`max(${jobs.postedAt})`,
+    })
+    .from(jobs)
+    .where(and(eq(jobs.isActive, true), inArray(jobs.companyId, companyIds)))
+    .groupBy(jobs.companyId);
+  return Object.fromEntries(
+    rows
+      .filter((r) => r.companyId !== null && r.latest !== null)
+      .map((r) => [r.companyId!, new Date(r.latest)])
+  );
+}
+
 export async function getCompanies(filters: {
   query?: string;
   categories?: CompanyCategory[];

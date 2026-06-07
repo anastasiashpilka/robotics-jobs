@@ -41,3 +41,7 @@ yarn-error.log*
 next-env.d.ts
 
 # plans
+
+# local reports and scripts
+generate_report*.py
+*.docx
