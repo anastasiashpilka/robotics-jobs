@@ -1,7 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { db } from "@/lib/db";
 import { jobAlerts } from "@/lib/db/schema";
-import { eq } from "drizzle-orm";
 import { render } from "@react-email/render";
 import ConfirmationEmail from "@/lib/email/ConfirmationEmail";
 import { sendEmail } from "@/lib/email/resend";
@@ -21,32 +20,13 @@ export async function POST(req: NextRequest) {
   const token = crypto.randomUUID();
   const filtersJson = JSON.stringify(filters ?? {});
 
-  // Upsert: if same email exists (unverified), replace it; if verified, skip
-  const existing = await db.query.jobAlerts.findFirst({
-    where: eq(jobAlerts.email, email),
+  await db.insert(jobAlerts).values({
+    email,
+    filters: filtersJson,
+    frequency,
+    isVerified: false,
+    verificationToken: token,
   });
-
-  if (existing?.isVerified) {
-    return NextResponse.json(
-      { error: "An active alert already exists for this email." },
-      { status: 409 }
-    );
-  }
-
-  if (existing) {
-    await db
-      .update(jobAlerts)
-      .set({ filters: filtersJson, frequency, verificationToken: token })
-      .where(eq(jobAlerts.id, existing.id));
-  } else {
-    await db.insert(jobAlerts).values({
-      email,
-      filters: filtersJson,
-      frequency,
-      isVerified: false,
-      verificationToken: token,
-    });
-  }
 
   const baseUrl = process.env.NEXT_PUBLIC_BASE_URL ?? "https://robojobs.dev";
   const verifyUrl = `${baseUrl}/api/alerts/verify?token=${token}`;

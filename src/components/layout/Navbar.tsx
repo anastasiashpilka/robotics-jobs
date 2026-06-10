@@ -61,6 +61,8 @@ function UserMenu({
       >
         {image ? (
           <img src={image} alt={name ?? "User"} className="h-8 w-8 rounded-full object-cover" />
+        ) : name ? (
+          <span className="text-xs font-semibold uppercase">{name.charAt(0)}</span>
         ) : (
           <User className="h-4 w-4" />
         )}
